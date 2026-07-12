@@ -1,0 +1,3 @@
+/home/vectem/Projets/OkaranaBuildTool/ThirdParty/lua-5.4.8/build/CMakeFiles/lua.dir
+/home/vectem/Projets/OkaranaBuildTool/ThirdParty/lua-5.4.8/build/CMakeFiles/edit_cache.dir
+/home/vectem/Projets/OkaranaBuildTool/ThirdParty/lua-5.4.8/build/CMakeFiles/rebuild_cache.dir
