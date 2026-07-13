@@ -28,3 +28,18 @@ void LuaConfigReader::Read(std::filesystem::path filePath)
 
     lua->safe_script_file(filePath.string());
 }
+
+ConfigField& LuaConfigReader::GetField(const std::string& fieldName)
+{
+    auto it = fields.find(fieldName);
+    if (it == fields.end())
+        return SetField(fieldName, BuildField(fieldName, *lua));
+    
+    return fields.at(fieldName);
+}
+
+ConfigField& LuaConfigReader::SetField(const std::string& fieldName, const ConfigField& field)
+{
+    auto [it, inserted] = fields.insert_or_assign(fieldName, field);
+    return it->second;
+}

@@ -26,7 +26,7 @@ namespace OBT
         virtual ConfigField& GetField(const std::string& fieldName) override;
 
     protected:
-        ConfigField& SetField(const std::string& fieldName, ConfigField& field);
+        ConfigField& SetField(const std::string& fieldName, const ConfigField& field);
 
         template<LuaIndexable T>
         ConfigField BuildField(const std::string& fieldName, T& luaObject) const;

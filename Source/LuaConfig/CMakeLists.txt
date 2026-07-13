@@ -27,8 +27,8 @@ target_include_directories(LuaConfig
     PUBLIC Public
     PRIVATE Private
 )
-target_include_directories(LuaConfig SYSTEM PRIVATE ${SOL2_INC_DIR})
-target_include_directories(LuaConfig SYSTEM PRIVATE ${LUA_DIR}/src)
+target_include_directories(LuaConfig SYSTEM PUBLIC ${SOL2_INC_DIR})
+target_include_directories(LuaConfig SYSTEM PUBLIC ${LUA_DIR}/src)
 
 target_link_libraries(LuaConfig PUBLIC ConfigCore)
 

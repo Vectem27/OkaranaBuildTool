@@ -8,4 +8,4 @@ target_include_directories(OkaranaBuildTool
     PUBLIC Public
 )
 
-target_link_libraries(OkaranaBuildTool PRIVATE Core App LuaConfig)
+target_link_libraries(OkaranaBuildTool PRIVATE Core App ConfigCore LuaConfig)

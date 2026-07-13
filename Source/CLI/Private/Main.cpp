@@ -35,11 +35,12 @@ int main(int argc, char** argv)
 
         auto field = configReader.GetField("testField").Check([](const std::string& value) {
             return value == "Hello World";
-        }).Transform([](std::string& value) {
-            value += " - Transformed";
+        }).Transform([](const std::string& value) {
+            return value + " - Transformed";
         });
 
         std::cout << "Checked and transformed: " << field << std::endl;
+        std::cout << "Checked and transformed ref: " << configReader.GetField("testField") << std::endl;
 
     });
 

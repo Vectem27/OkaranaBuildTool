@@ -2,7 +2,7 @@
 
 using namespace OBT;
 
-ConfigField::ConfigField(const std::variant<bool, int, float, std::string, ConfigTable>& data)
+ConfigField::ConfigField(const ConfigFieldDataType& data)
     : data(data)
 {
     if (std::holds_alternative<bool>(data))
@@ -25,6 +25,7 @@ void ConfigField::Copy(const ConfigField& other)
         return;
 
     data = other.data;
+    type = other.type;
 }
 
 ConfigField* ConfigField::Clone() const

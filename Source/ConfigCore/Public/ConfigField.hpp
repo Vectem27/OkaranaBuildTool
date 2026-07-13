@@ -24,12 +24,11 @@
     }
 
 #define ADD_TRANSFORM_FUNCTION(cppType, enumType) \
-    ConfigField& Transform(std::function<FieldDataType> transform) \
+    ConfigField& Transform(std::function<ConfigFieldDataType(cppType)> transform) \
     { \
         if (type != enumType) \
             throw ConfigException("Field is not of type " + std::string(#cppType)); \
-        cppType& value = std::get<cppType>(data); \
-        data = transform(value); \
+        data = transform(std::get<cppType>(data)); \
         return *this; \
     }
 
@@ -40,12 +39,12 @@
 
 namespace OBT
 {
-    using FieldDataType = std::variant<bool, int, float, std::string, ConfigTable>;
+    using ConfigFieldDataType = std::variant<bool, int, float, std::string, ConfigTable>;
 
     class ConfigField
     {
     public:
-        ConfigField(const std::variant<bool, int, float, std::string, ConfigTable>& data);
+        ConfigField(const ConfigFieldDataType& data);
         ConfigField(const ConfigField& other) { Copy(other); }
         const ConfigField& operator=(const ConfigField& other) { Copy(other); return *this; }
 
@@ -55,7 +54,7 @@ namespace OBT
         ADD_TYPE_FUNCTIONS(std::string, ConfigFieldType::STRING)
         ADD_TYPE_FUNCTIONS(ConfigTable, ConfigFieldType::TABLE) 
 
-        ConfigTable& Check(std::function<bool(FieldDataType&)> check)
+        ConfigTable& Check(std::function<bool(ConfigFieldDataType&)> check)
         {
             if (type != ConfigFieldType::TABLE)
                 throw ConfigException("Field is not of type table");
@@ -64,7 +63,7 @@ namespace OBT
             return std::get<ConfigTable>(data);
         }
 
-        ConfigField& Transform(std::function<FieldDataType(FieldDataType&)> transform) \
+        ConfigField& Transform(std::function<ConfigFieldDataType(ConfigFieldDataType&)> transform) \
         {
             data = transform(data);
             return *this;
