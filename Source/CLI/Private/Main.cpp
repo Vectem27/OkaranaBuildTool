@@ -1,5 +1,8 @@
 #include "BuildCmd.hpp"
 
+#include "LuaConfigReader.hpp"
+#include <iterator>
+
 int main(int argc, char** argv)
 {
     CLI::App app{"App description"};
@@ -20,6 +23,24 @@ int main(int argc, char** argv)
 
         if (!cmd.getConfigFilePath().empty())
             std::cout << "Config file path: " << cmd.getConfigFilePath() << std::endl;
+
+        std::cout << "=====================================================" << std::endl;
+
+        OBT::LuaConfigReader configReader;
+        configReader.Read(cmd.getUnitFilePath());
+
+        std::cout << "Config read" << std::endl;
+
+        std::cout << configReader.GetField("testField") << std::endl;
+
+        auto field = configReader.GetField("testField").Check([](const std::string& value) {
+            return value == "Hello World";
+        }).Transform([](std::string& value) {
+            value += " - Transformed";
+        });
+
+        std::cout << "Checked and transformed: " << field << std::endl;
+
     });
 
     CLI11_PARSE(app, argc, argv);
