@@ -1,5 +1,11 @@
 add_executable(OkaranaBuildTool 
-    Main.cpp
+    Private/BuildCmd.cpp
+    Private/Main.cpp
 )
 
-target_link_libraries(OkaranaBuildTool PRIVATE Core)
+target_include_directories(OkaranaBuildTool
+    PRIVATE Private
+    PUBLIC Public
+)
+
+target_link_libraries(OkaranaBuildTool PRIVATE Core App)
