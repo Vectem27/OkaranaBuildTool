@@ -14,7 +14,7 @@
     }
 
 #define ADD_CHECK_FUNCTION(cppType, enumType) \
-    ConfigField& Check(std::function<bool(cppType)> check) \
+    ConfigField& Check(std::function<bool(const cppType&)> check) \
     { \
         if (type != enumType) \
             throw ConfigException("Field is not of type " + std::string(#cppType)); \
@@ -24,7 +24,7 @@
     }
 
 #define ADD_TRANSFORM_FUNCTION(cppType, enumType) \
-    ConfigField& Transform(std::function<ConfigFieldDataType(cppType)> transform) \
+    ConfigField& Transform(std::function<ConfigFieldDataType(const cppType&)> transform) \
     { \
         if (type != enumType) \
             throw ConfigException("Field is not of type " + std::string(#cppType)); \
@@ -110,7 +110,7 @@ namespace OBT
         void Copy(const ConfigField& other);
 
     private:
-        std::variant<bool, int, float, std::string, ConfigTable> data;
+        ConfigFieldDataType data;
         ConfigFieldType type;
     };
 }
