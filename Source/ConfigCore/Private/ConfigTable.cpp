@@ -40,7 +40,7 @@ ConfigTable& ConfigTable::Each(std::function<void(const std::string&, const Conf
 
 ConfigField& ConfigTable::Add(const std::string& fieldName, const ConfigField& field)
 {
-    fields.at(fieldName) = field.Clone();
+    fields[fieldName] = field.Clone();
     return *fields[fieldName];
 }
 

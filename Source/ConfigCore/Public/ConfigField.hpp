@@ -1,7 +1,8 @@
 #pragma once
 
-#include <ostream>
+#include <exception>
 #include <variant>
+#include <ostream>
 #include "ConfigTypes.hpp"
 #include "ConfigTable.hpp"
 
@@ -13,18 +14,9 @@
         return std::get<cppType>(data); \
     }
 
-#define ADD_CHECK_FUNCTION(cppType, enumType) \
-    ConfigField& Check(std::function<bool(const cppType&)> check) \
-    { \
-        if (type != enumType) \
-            throw ConfigException("Field is not of type " + std::string(#cppType)); \
-        if (!check(std::get<cppType>(data))) \
-            throw ConfigException("Check failed for " + std::string(#cppType) + " field"); \
-        return *this; \
-    }
 
-#define ADD_TRANSFORM_FUNCTION(cppType, enumType) \
-    ConfigField& Transform(std::function<ConfigFieldDataType(const cppType&)> transform) \
+#define ADD_TRANSFORM_FUNCTION(argType, cppType, enumType, FunctionSuffix) \
+    ConfigField& Transform##FunctionSuffix(std::function<ConfigFieldDataType(argType)> transform) \
     { \
         if (type != enumType) \
             throw ConfigException("Field is not of type " + std::string(#cppType)); \
@@ -32,15 +24,31 @@
         return *this; \
     }
 
-#define ADD_TYPE_FUNCTIONS(cppType, enumType) \
+#define ADD_CHECK_FUNCTION(argType, cppType, enumType, FunctionSuffix) \
+    ConfigField& Check##FunctionSuffix(std::function<std::string(argType)> check) \
+    { \
+        if (type != enumType) \
+            throw ConfigException("Field is not of type " + std::string(#cppType)); \
+        try \
+        { \
+            std::string res; \
+            if (!(res = check(std::get<cppType>(data))).empty()) \
+                throw ConfigException("Check failed for table field: " + res); \
+        } \
+        catch (std::exception& e) { throw ConfigException("Check failed for table field: " + std::string(e.what())); } \
+        catch (...) { throw ConfigException("Check failed for table field"); } \
+        return *this; \
+    }
+
+#define ADD_TYPE_FUNCTIONS(argType, cppType, enumType, FunctionSuffix) \
     ADD_CONVERTION_OPERATOR(cppType, enumType) \
-    ADD_CHECK_FUNCTION(cppType, enumType) \
-    ADD_TRANSFORM_FUNCTION(cppType, enumType)
+    ADD_CHECK_FUNCTION(argType, cppType, enumType, FunctionSuffix) \
+    ADD_TRANSFORM_FUNCTION(argType, cppType, enumType, FunctionSuffix)
+
 
 namespace OBT
 {
     using ConfigFieldDataType = std::variant<bool, int, float, std::string, ConfigTable>;
-
     class ConfigField
     {
     public:
@@ -48,22 +56,29 @@ namespace OBT
         ConfigField(const ConfigField& other) { Copy(other); }
         const ConfigField& operator=(const ConfigField& other) { Copy(other); return *this; }
 
-        ADD_TYPE_FUNCTIONS(bool, ConfigFieldType::BOOL)
-        ADD_TYPE_FUNCTIONS(int, ConfigFieldType::INT)
-        ADD_TYPE_FUNCTIONS(float, ConfigFieldType::FLOAT)
-        ADD_TYPE_FUNCTIONS(std::string, ConfigFieldType::STRING)
-        ADD_TYPE_FUNCTIONS(ConfigTable, ConfigFieldType::TABLE) 
+        ADD_TYPE_FUNCTIONS(const bool&, bool, ConfigFieldType::BOOL, Bool)
+        ADD_TYPE_FUNCTIONS(int, int, ConfigFieldType::INT, Int)
+        ADD_TYPE_FUNCTIONS(float, float, ConfigFieldType::FLOAT, Float)
+        ADD_TYPE_FUNCTIONS(const std::string&, std::string, ConfigFieldType::STRING, String)
+        ADD_TYPE_FUNCTIONS(const ConfigTable&, ConfigTable, ConfigFieldType::TABLE, Table)
 
-        ConfigTable& Check(std::function<bool(ConfigFieldDataType&)> check)
+        operator ConfigFieldDataType() const { return data; }
+
+        ConfigField& Check(std::function<std::string(ConfigFieldDataType)> check)
         {
-            if (type != ConfigFieldType::TABLE)
-                throw ConfigException("Field is not of type table");
-            if (!check(data))
-                throw ConfigException("Check failed for table field");
-            return std::get<ConfigTable>(data);
+            try 
+            { 
+                std::string res;
+                if (!(res = check(data)).empty()) 
+                    throw ConfigException("Check failed for table field: " + res);
+            } 
+            catch (std::exception& e) { throw ConfigException("Check failed for table field: " + std::string(e.what())); }
+            catch (...) { throw ConfigException("Check failed for table field"); }
+
+            return *this;
         }
 
-        ConfigField& Transform(std::function<ConfigFieldDataType(ConfigFieldDataType&)> transform) \
+        ConfigField& Transform(std::function<ConfigFieldDataType(const ConfigFieldDataType&)> transform) \
         {
             data = transform(data);
             return *this;
@@ -95,9 +110,10 @@ namespace OBT
             case ConfigFieldType::STRING:
                 os << std::get<std::string>(field.data);
                 break;
-            // case ConfigFieldType::TABLE:
-            //     os << std::get<ConfigTable>(field.data);
-            //     break;
+             case ConfigFieldType::TABLE:
+                // os << std::get<ConfigTable>(field.data);
+                os << "<table>";
+                break;
             default:
                 throw ConfigException("Unknown field type");
             }
@@ -118,3 +134,4 @@ namespace OBT
 #undef ADD_CHECK_FUNCTION
 #undef ADD_TRANSFORM_FUNCTION
 #undef ADD_CONVERTION_OPERATOR
+#undef ADD_TYPE_FUNCTIONS

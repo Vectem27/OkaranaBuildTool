@@ -67,8 +67,11 @@ namespace OBT
             ConfigTable confTable;
 
             sol::table table = field;
+            
             for(const auto& [fieldName, value] : table)
             {
+                std::cout << "Field name: " << fieldName.as<std::string>() << std::endl;
+
                 std::string stringKey;
 
                 switch (fieldName.get_type())
