@@ -1,4 +1,5 @@
 #include "FileHelper.hpp"
+#include "CoreException.hpp"
 
 #include <stdexcept>
 
@@ -24,7 +25,7 @@ fs::path OBT::GetExecutableRootPath()
     ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer));
 
     if (len == -1)
-        throw std::runtime_error("Unable to get executable path");
+        throw CoreException("Unable to get executable path");
 
     return fs::path(std::string(buffer, len)).parent_path();
 #endif

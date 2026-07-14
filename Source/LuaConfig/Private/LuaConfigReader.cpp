@@ -1,4 +1,5 @@
 #include "LuaConfigReader.hpp"
+#include "CoreException.hpp"
 
 
 using namespace OBT;
@@ -21,10 +22,10 @@ LuaConfigReader::~LuaConfigReader()
 void LuaConfigReader::Read(std::filesystem::path filePath)
 {
     if (!std::filesystem::exists(filePath))
-        throw ConfigException("File not found: " + filePath.string());
+        throw BadFileException("File not found: " + filePath.string());
 
     if (!std::filesystem::is_regular_file(filePath))
-        throw ConfigException("File is not a regular file: " + filePath.string());
+        throw BadFileException("File is not a regular file: " + filePath.string());
 
     lua->safe_script_file(filePath.string());
 }

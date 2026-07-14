@@ -26,7 +26,7 @@ std::tuple<std::string, const ConfigField&> ConfigTable::Iterator::operator*() c
     if (it != fields.end())
         return {it->first, *(it->second)};
     else
-        throw OBT::ConfigException("Iterator out of bounds");
+        throw OBT::OutOfBoundException("Iterator out of bounds");
 }
 
 

@@ -43,7 +43,7 @@ namespace OBT
     {
         auto field = luaObject[fieldName.c_str()];
         if (!field.valid())
-            throw ConfigException("Field not found: " + fieldName);
+            throw CoreException("Field not found: " + fieldName);
 
 
         if (field.get_type() == sol::type::number)
@@ -98,7 +98,7 @@ namespace OBT
             return ConfigField(confTable);
         }
 
-        throw ConfigException("Unsupported field type for field: " + fieldName);
+        throw CoreException("Unsupported field type for field: " + fieldName);
     }
 }
 

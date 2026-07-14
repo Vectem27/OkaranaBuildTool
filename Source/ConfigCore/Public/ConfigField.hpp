@@ -10,7 +10,7 @@
     operator cppType() const \
     { \
         if (type != enumType) \
-            throw ConfigException("Field is not of type " + std::string(#cppType)); \
+            throw CoreException("Field is not of type " + std::string(#cppType)); \
         return std::get<cppType>(data); \
     }
 
@@ -19,7 +19,7 @@
     ConfigField& Transform##FunctionSuffix(std::function<ConfigFieldDataType(argType)> transform) \
     { \
         if (type != enumType) \
-            throw ConfigException("Field is not of type " + std::string(#cppType)); \
+            throw CoreException("Field is not of type " + std::string(#cppType)); \
         data = transform(std::get<cppType>(data)); \
         return *this; \
     }
@@ -28,15 +28,16 @@
     ConfigField& Check##FunctionSuffix(std::function<std::string(argType)> check) \
     { \
         if (type != enumType) \
-            throw ConfigException("Field is not of type " + std::string(#cppType)); \
+            throw CoreException("Field is not of type " + std::string(#cppType)); \
         try \
         { \
             std::string res; \
             if (!(res = check(std::get<cppType>(data))).empty()) \
-                throw ConfigException("Check failed for table field: " + res); \
+                throw CoreException("Check failed for table field: " + res); \
         } \
-        catch (std::exception& e) { throw ConfigException("Check failed for table field: " + std::string(e.what())); } \
-        catch (...) { throw ConfigException("Check failed for table field"); } \
+        catch (CoreException&) { throw; } \
+        catch (std::exception& e) { throw CoreException("Check failed for table field: " + std::string(e.what())); } \
+        catch (...) { throw CoreException("Check failed for table field"); } \
         return *this; \
     }
 
@@ -70,10 +71,11 @@ namespace OBT
             { 
                 std::string res;
                 if (!(res = check(data)).empty()) 
-                    throw ConfigException("Check failed for table field: " + res);
+                    throw CoreException("Check failed for table field: " + res);
             } 
-            catch (std::exception& e) { throw ConfigException("Check failed for table field: " + std::string(e.what())); }
-            catch (...) { throw ConfigException("Check failed for table field"); }
+            catch (const CoreException&) { throw; }
+            catch (std::exception& e) { throw CoreException("Check failed for table field: " + std::string(e.what())); }
+            catch (...) { throw CoreException("Check failed for table field"); }
 
             return *this;
         }
@@ -87,7 +89,7 @@ namespace OBT
         ConfigField& Each(std::function<void(const std::string&, const ConfigField&)> callback)
         {
             if (type != ConfigFieldType::TABLE)
-                throw ConfigException("Field is not of type table");
+                throw CoreException("Field is not of type table");
             std::get<ConfigTable>(data).Each(callback);
             return *this;
         }
@@ -115,7 +117,7 @@ namespace OBT
                 os << "<table>";
                 break;
             default:
-                throw ConfigException("Unknown field type");
+                throw CoreException("Unknown field type");
             }
             return os;
         }

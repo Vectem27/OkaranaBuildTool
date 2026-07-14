@@ -16,7 +16,7 @@ ConfigField::ConfigField(const ConfigFieldDataType& data)
     else if (std::holds_alternative<ConfigTable>(data))
         type = ConfigFieldType::TABLE;
     else
-        throw ConfigException("Unknown field type");
+        throw CoreException("Unknown field type");
 }
 
 void ConfigField::Copy(const ConfigField& other)
