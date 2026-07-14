@@ -7,7 +7,7 @@
 #include <vector>
 #include <functional>
 
-struct DependancyDefinition
+struct DependencyDefinition
 {
     std::filesystem::path rootPath;
     std::filesystem::path relativeUnitFile;
@@ -19,7 +19,7 @@ class BuildCmd
 public:
     BuildCmd(CLI::App* app);
 
-    std::vector<DependancyDefinition> getDependancies() const;
+    std::vector<DependencyDefinition> getDependencies() const;
     std::filesystem::path getRootPath() const;
     std::filesystem::path getUnitFilePath() const;
     std::filesystem::path getConfigFilePath() const;
@@ -27,7 +27,7 @@ public:
 
     BuildCmd& onBuild(std::function<void(const BuildCmd&)> callback);
 private:
-    std::vector<std::tuple<std::filesystem::path, std::filesystem::path, std::string>> dependancies;
+    std::vector<std::tuple<std::filesystem::path, std::filesystem::path, std::string>> dependencies;
     std::filesystem::path rootPath;
     std::filesystem::path relativeUnitFile;
     std::string target;

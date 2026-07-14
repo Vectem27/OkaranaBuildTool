@@ -5,7 +5,7 @@ BuildCmd::BuildCmd(CLI::App* app)
     auto* build = app->add_subcommand("build", "Build the project");
 
     build->add_option(
-        "-d,--dependancy", dependancies, "root-path unit-name target-name (repetable)"
+        "-d,--dependency", dependencies, "root-path unit-name target-name (repetable)"
     )->check(CLI::ExistingDirectory.application_index(0))->option_text("[DIR, DIR, TEXT]");
 
     build->add_option("root", rootPath, "Project root path")->required();
@@ -20,13 +20,13 @@ BuildCmd::BuildCmd(CLI::App* app)
         ->check(CLI::ExistingFile);
 
     build->callback([this] {
-        for (const auto& [root, unit_name, target_name] : this->dependancies)
+        for (const auto& [root, unit_name, target_name] : this->dependencies)
         {
             auto unit_path = root / unit_name;
             if (!std::filesystem::exists(unit_path) || !std::filesystem::is_regular_file(unit_path))
             {
                 throw CLI::ValidationError(
-                    "--dependancy",
+                    "--dependency",
                     "The file '" + unit_path.string() + "' does not exist"
                 );
             }
@@ -46,12 +46,12 @@ BuildCmd::BuildCmd(CLI::App* app)
     });
 }
 
-std::vector<DependancyDefinition> BuildCmd::getDependancies() const
+std::vector<DependencyDefinition> BuildCmd::getDependencies() const
 {
-    std::vector<DependancyDefinition> result;
-    result.reserve(dependancies.size());
+    std::vector<DependencyDefinition> result;
+    result.reserve(dependencies.size());
 
-    for (const auto& [root, unit_name, target_name] : dependancies)
+    for (const auto& [root, unit_name, target_name] : dependencies)
         result.push_back({root, unit_name, target_name});
     return result;
 }
