@@ -2,6 +2,7 @@
 
 #include "ConfigField.hpp"
 #include "ConfigTable.hpp"
+#include "ConfigTypes.hpp"
 #include "IConfigReader.hpp"
 
 #include <sol/sol.hpp>
@@ -43,7 +44,7 @@ namespace OBT
     {
         auto field = luaObject[fieldName.c_str()];
         if (!field.valid())
-            throw CoreException("Field not found: " + fieldName);
+            throw ConfigError("Field not found: " + fieldName);
 
 
         if (field.get_type() == sol::type::number)
@@ -98,7 +99,7 @@ namespace OBT
             return ConfigField(confTable);
         }
 
-        throw CoreException("Unsupported field type for field: " + fieldName);
+        throw ConfigError("Unsupported field type for field: " + fieldName);
     }
 }
 

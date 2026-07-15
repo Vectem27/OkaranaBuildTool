@@ -12,4 +12,10 @@ namespace OBT
         STRING,
         TABLE
     };
+
+    class ConfigError : public CoreException
+    {
+    public:
+        ConfigError(const std::string& message) : CoreException(message) {}
+    };
 }

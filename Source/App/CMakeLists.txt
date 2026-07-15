@@ -1,9 +1,9 @@
-add_library(App INTERFACE )
+add_library(App STATIC Private/App.cpp)
 
 
-# target_include_directories(App
-#     PRIVATE Private
-#     PUBLIC Public
-# )
-# 
-# target_link_libraries(App PRIVATE Core)
+target_include_directories(App
+    PRIVATE Private
+    PUBLIC Public
+)
+ 
+ target_link_libraries(App PUBLIC Core PRIVATE ConfigCore LuaConfig)

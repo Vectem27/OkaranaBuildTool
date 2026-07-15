@@ -20,9 +20,9 @@ BuildCmd::BuildCmd(CLI::App* app)
         ->check(CLI::ExistingFile);
 
     build->callback([this] {
-        for (const auto& [root, unit_name, target_name] : this->dependencies)
+        for (const auto& [root, unitRelPath, targetName] : this->dependencies)
         {
-            auto unit_path = root / unit_name;
+            auto unit_path = root / unitRelPath;
             if (!std::filesystem::exists(unit_path) || !std::filesystem::is_regular_file(unit_path))
             {
                 throw CLI::ValidationError(
@@ -51,8 +51,8 @@ std::vector<DependencyDefinition> BuildCmd::getDependencies() const
     std::vector<DependencyDefinition> result;
     result.reserve(dependencies.size());
 
-    for (const auto& [root, unit_name, target_name] : dependencies)
-        result.push_back({root, unit_name, target_name});
+    for (const auto& [root, unitRelPath, targetName] : dependencies)
+        result.push_back({root, root / unitRelPath, targetName});
     return result;
 }
 

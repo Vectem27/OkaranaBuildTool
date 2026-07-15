@@ -10,7 +10,7 @@
 struct DependencyDefinition
 {
     std::filesystem::path rootPath;
-    std::filesystem::path relativeUnitFile;
+    std::filesystem::path unitFilePath;
     std::string target;
 };
 
