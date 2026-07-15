@@ -32,6 +32,9 @@ namespace OBT
         template<LuaIndexable T>
         ConfigField BuildField(const std::string& fieldName, T& luaObject) const;
 
+        template<LuaIndexable T>
+        void InjectField(T& luaObject, const std::string& fieldName, const ConfigField& field) const;
+
     private:
         sol::state * lua;
 
@@ -97,6 +100,35 @@ namespace OBT
             }
 
             return ConfigField(confTable);
+        }
+
+        throw ConfigError("Unsupported field type for field: " + fieldName);
+    }
+
+    template<LuaIndexable T>
+    void LuaConfigReader::InjectField(T& luaObject, const std::string& fieldName, const ConfigField& field) const
+    {
+        switch (field.GetType())
+        {
+        case ConfigFieldType::BOOL:
+            luaObject[fieldName] = static_cast<bool>(field);
+            break;
+        case ConfigFieldType::INT:
+            luaObject[fieldName] = static_cast<int>(field);
+            break;
+        case ConfigFieldType::FLOAT:
+            luaObject[fieldName] = static_cast<double>(field);
+            break;
+        case ConfigFieldType::STRING:
+            luaObject[fieldName] = static_cast<std::string>(field);
+            break;
+        case ConfigFieldType::TABLE:
+            sol::table table = luaObject.create_table();
+            static_cast<ConfigTable>(field).Each([this, &table](const std::string & fieldName, const ConfigField & field) {
+                InjectField(table, fieldName, field);
+            });
+            luaObject[fieldName] = table; 
+            break;
         }
 
         throw ConfigError("Unsupported field type for field: " + fieldName);
