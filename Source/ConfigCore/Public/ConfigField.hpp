@@ -61,7 +61,7 @@ namespace OBT
         ADD_TYPE_FUNCTIONS(int, int, ConfigFieldType::INT, Int)
         ADD_TYPE_FUNCTIONS(float, float, ConfigFieldType::FLOAT, Float)
         ADD_TYPE_FUNCTIONS(const std::string&, std::string, ConfigFieldType::STRING, String)
-        ADD_TYPE_FUNCTIONS(const ConfigTable&, ConfigTable, ConfigFieldType::TABLE, Table)
+        ADD_TYPE_FUNCTIONS(ConfigTable&, ConfigTable, ConfigFieldType::TABLE, Table)
 
         operator ConfigFieldDataType() const { return data; }
 

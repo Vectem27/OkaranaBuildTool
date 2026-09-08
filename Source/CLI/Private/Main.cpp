@@ -12,25 +12,25 @@
 #define fs std::filesystem
 
 
-void OnBuild(const BuildCmd&, BuildData&);
+void OnBuildCheck(const BuildCmd&, AppBuildData&);
 
 int main(int argc, char** argv)
 {
     CLI::App app{"App description"};
     BuildCmd buildCmd(&app);
 
-    BuildData buildData;
+    AppBuildData buildData;
 
     try 
     {
         buildCmd.onBuild([&buildData](const BuildCmd& cmd) {
-            OnBuild(cmd, buildData);
+            OnBuildCheck(cmd, buildData);
+
+            App buildApp;
+            buildApp.Build(buildData);
         });
 
         CLI11_PARSE(app, argc, argv);
-
-        App buildApp;
-        buildApp.Build(buildData);
     }
     catch (CLI::ParseError &e)
     { 
@@ -60,7 +60,7 @@ int main(int argc, char** argv)
     return EXIT_SUCCESS;
 }
 
-void OnBuild(const BuildCmd& cmd, BuildData& buildData)
+void OnBuildCheck(const BuildCmd& cmd, AppBuildData& buildData)
 {
     fs::path configFile;
 
@@ -77,7 +77,7 @@ void OnBuild(const BuildCmd& cmd, BuildData& buildData)
     buildData.configFile = configFile;
 
     buildData.rootPath = cmd.getRootPath();
-    buildData.unitFileFilePath = cmd.getUnitFilePath();
+    buildData.unitName = cmd.getUnitName();
     buildData.target = cmd.getTarget();
 
     auto dependenciesDef = cmd.getDependencies();

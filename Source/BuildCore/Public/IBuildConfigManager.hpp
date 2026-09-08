@@ -5,8 +5,7 @@
 #include <optional>
 
 namespace OBT
-    {
-
+{
     struct ModuleConfig
     {
         std::filesystem::path moduleDir;
@@ -19,7 +18,7 @@ namespace OBT
 
     struct TargetConfig
     {
-        std::filesystem::path targetsDir;
+        std::filesystem::path targetDir;
         std::string targetRulesFileName;
         std::string targetRulesFieldName;
 
@@ -48,13 +47,11 @@ namespace OBT
 
     };
 
-
-
     class IBuildConfigManager
     {
     public:
         virtual ~IBuildConfigManager() = default;
 
-        virtual const UnitConfig& GetUnitConfig(const std::string& unitType) const = 0;
+        virtual UnitConfig GetUnitConfig(const std::string& unitType) const = 0;
     };
 }

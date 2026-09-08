@@ -6,16 +6,16 @@
 struct BuildDependency
 {
     std::filesystem::path rootPath;
-    std::filesystem::path unitFilePath;
+    std::string unitName;
     std::string target;
 };
 
-struct BuildData
+struct AppBuildData
 {
     std::filesystem::path configFile;
 
     std::filesystem::path rootPath;
-    std::filesystem::path unitFileFilePath;
+    std::string unitName;
     std::string target;
 
     std::vector<BuildDependency> dependencies;
@@ -26,5 +26,5 @@ class App
 public:
     App() = default;
 
-    void Build(const BuildData& buildData);
+    void Build(const AppBuildData& buildData);
 };

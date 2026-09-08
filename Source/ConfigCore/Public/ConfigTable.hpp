@@ -41,6 +41,13 @@ namespace OBT
 
         ConfigTable* Clone() const;
 
+        const bool HasField(const std::string& fieldName) const { return fields.find(fieldName) != fields.end(); }
+
+        const ConfigField& GetField(const std::string& fieldName) const;
+        ConfigField& GetField(const std::string& fieldName);
+
+        ConfigField& operator[](const std::string& fieldName) { return GetField(fieldName); }
+        const ConfigField& operator[](const std::string& fieldName) const { return GetField(fieldName); }
     protected: 
         void Copy(const ConfigTable& other);
 

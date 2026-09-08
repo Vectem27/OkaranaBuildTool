@@ -10,9 +10,8 @@ BuildCmd::BuildCmd(CLI::App* app)
 
     build->add_option("root", rootPath, "Project root path")->required();
 
-    build->add_option("unit-file", relativeUnitFile, "Unit file path relative to root")
-        ->required()
-        ->check(CLI::ExistingFile);
+    build->add_option("unit-name", relativeUnitName, "Unit name")
+        ->required();
 
     build->add_option("target", target, "Target name")->required();
 
@@ -32,15 +31,8 @@ BuildCmd::BuildCmd(CLI::App* app)
             }
         }
 
-        auto unit_path = getUnitFilePath();
-        if (!std::filesystem::exists(unit_path) || !std::filesystem::is_regular_file(unit_path))
-        {
-            throw CLI::ValidationError(
-                "unit-file",
-                "The file '" + unit_path.string() + "' does not exist"
-            );
-        }
-
+        auto unit_path = getUnitName();
+        
         if (callback)
             callback(*this);
     });
@@ -61,9 +53,9 @@ std::filesystem::path BuildCmd::getRootPath() const
     return rootPath;
 }
 
-std::filesystem::path BuildCmd::getUnitFilePath() const
+std::string BuildCmd::getUnitName() const
 {
-    return rootPath / relativeUnitFile;
+    return relativeUnitName;
 }
 
 std::filesystem::path BuildCmd::getConfigFilePath() const

@@ -1,7 +1,6 @@
 add_library(LuaConfig STATIC 
-    #Private/LuaConfigField.cpp
-    #Private/LuaConfigTable.cpp
     Private/LuaConfigReader.cpp
+    Private/LuaConfigReaderFactory.cpp
 )
 
 set(LIBS_DIR ${CMAKE_SOURCE_DIR}/ThirdParty)

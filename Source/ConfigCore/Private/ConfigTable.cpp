@@ -2,6 +2,7 @@
 
 #include "ConfigTypes.hpp"
 #include "ConfigField.hpp"
+#include "CoreException.hpp"
 
 using namespace OBT;
 
@@ -43,6 +44,25 @@ ConfigField& ConfigTable::Add(const std::string& fieldName, const ConfigField& f
     fields[fieldName] = field.Clone();
     return *fields[fieldName];
 }
+
+const ConfigField& ConfigTable::GetField(const std::string& fieldName) const
+{
+    auto it = fields.find(fieldName);
+    if (it != fields.end())
+        return *it->second;
+    else
+        throw OBT::CoreException("Field not found");
+}
+
+ConfigField& ConfigTable::GetField(const std::string& fieldName)
+{
+    auto it = fields.find(fieldName);
+    if (it != fields.end())
+        return *it->second;
+    else
+        throw OBT::CoreException("Field not found");
+}
+
 
 ConfigTable* ConfigTable::Clone() const
 {

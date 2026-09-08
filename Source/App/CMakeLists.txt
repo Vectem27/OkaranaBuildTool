@@ -6,4 +6,4 @@ target_include_directories(App
     PUBLIC Public
 )
  
- target_link_libraries(App PUBLIC Core PRIVATE ConfigCore LuaConfig)
+ target_link_libraries(App PUBLIC Core PRIVATE ConfigCore LuaConfig BuildCore ProjectBuilder)

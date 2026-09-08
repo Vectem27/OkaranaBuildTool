@@ -10,7 +10,7 @@
 struct DependencyDefinition
 {
     std::filesystem::path rootPath;
-    std::filesystem::path unitFilePath;
+    std::string unitName;
     std::string target;
 };
 
@@ -21,15 +21,15 @@ public:
 
     std::vector<DependencyDefinition> getDependencies() const;
     std::filesystem::path getRootPath() const;
-    std::filesystem::path getUnitFilePath() const;
+    std::string getUnitName() const;
     std::filesystem::path getConfigFilePath() const;
     std::string getTarget() const;
 
     BuildCmd& onBuild(std::function<void(const BuildCmd&)> callback);
 private:
-    std::vector<std::tuple<std::filesystem::path, std::filesystem::path, std::string>> dependencies;
+    std::vector<std::tuple<std::filesystem::path, std::string, std::string>> dependencies;
     std::filesystem::path rootPath;
-    std::filesystem::path relativeUnitFile;
+    std::string relativeUnitName;
     std::string target;
     std::filesystem::path configFile;
     std::function<void(const BuildCmd&)> callback;
