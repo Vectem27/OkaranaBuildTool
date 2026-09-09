@@ -45,25 +45,30 @@ namespace OBT
     template<LuaIndexable T>
     ConfigField LuaConfigReader::BuildField(const std::string& fieldName, T& luaObject) const
     {
-        auto field = luaObject[fieldName.c_str()];
+        sol::object field = luaObject[fieldName.c_str()];
         if (!field.valid())
             throw ConfigError("Field not found: " + fieldName);
 
 
         if (field.get_type() == sol::type::number)
         {
-            double number = field;
+            //if (field.is<int>())
+            //{
+            //    int number = field.as<int>();
+            //    return ConfigField(number);
+            //}
 
+            double number = field.as<double>();
             return ConfigField((float)number);
         }
         else if (field.get_type() == sol::type::string)
         {
-            std::string str = field;
+            std::string str = field.as<std::string>();
             return ConfigField(str);
         }
         else if (field.get_type() == sol::type::boolean)
         {
-            bool boolean = field;
+            bool boolean = field.as<bool>();
             return ConfigField(boolean);
         }
         else if (field.get_type() == sol::type::table)
@@ -74,8 +79,6 @@ namespace OBT
             
             for(const auto& [fieldName, value] : table)
             {
-                std::cout << "Field name: " << fieldName.as<std::string>() << std::endl;
-
                 std::string stringKey;
 
                 switch (fieldName.get_type())

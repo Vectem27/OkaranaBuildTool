@@ -41,10 +41,25 @@
         return *this; \
     }
 
+#define ADD_GET_VALUE_FUNCTION(argType, cppType, enumType, FunctionSuffix) \
+    cppType GetAs##FunctionSuffix() \
+    { \
+        if (type != enumType) \
+            throw ConfigError("Field is not of type " + std::string(#cppType)); \
+        try \
+        { \
+            return std::get<cppType>(data); \
+        } \
+        catch (CoreException&) { throw; } \
+        catch (std::exception& e) { throw CoreException("Check failed for table field: " + std::string(e.what())); } \
+        catch (...) { throw CoreException("Check failed for table field"); } \
+    }
+
 #define ADD_TYPE_FUNCTIONS(argType, cppType, enumType, FunctionSuffix) \
     ADD_CONVERTION_OPERATOR(cppType, enumType) \
     ADD_CHECK_FUNCTION(argType, cppType, enumType, FunctionSuffix) \
-    ADD_TRANSFORM_FUNCTION(argType, cppType, enumType, FunctionSuffix)
+    ADD_TRANSFORM_FUNCTION(argType, cppType, enumType, FunctionSuffix) \
+    ADD_GET_VALUE_FUNCTION(argType, cppType, enumType, FunctionSuffix)
 
 
 namespace OBT
@@ -123,7 +138,6 @@ namespace OBT
         }
 
         ConfigField* Clone() const;
-
     protected: 
         void Copy(const ConfigField& other);
 

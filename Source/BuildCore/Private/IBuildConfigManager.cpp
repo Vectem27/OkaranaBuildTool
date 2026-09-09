@@ -4,6 +4,11 @@
 
 using namespace OBT;
 
+std::filesystem::path ModuleConfig::GetRealModuleDirectory(const std::string& moduleName) const
+{
+    return ResolveStringVariable(moduleDir, "ModuleName", moduleName);
+}
+
 std::filesystem::path ModuleConfig::GetRealModuleRulesFileName(const std::string& moduleName) const
 {
     return ResolveStringVariable(moduleRulesFileName, "ModuleName", moduleName);
@@ -17,7 +22,7 @@ std::string ModuleConfig::GetRealModuleRulesFieldName(const std::string& moduleN
 
 std::filesystem::path TargetConfig::GetRealTargetRulesFilePath(const std::string& targetName) const
 {
-    return targetDir / ResolveStringVariable(targetRulesFileName, "TargetName", targetName);
+    return targetsDir / ResolveStringVariable(targetRulesFileName, "TargetName", targetName);
 }
 
 std::string TargetConfig::GetRealTargetRulesFieldName(const std::string& targetName) const

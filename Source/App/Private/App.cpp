@@ -9,6 +9,8 @@
 
 void App::Build(const AppBuildData& buildData)
 {
+    std::cout << "=====================================================\n\n" << std::flush;
+
     std::cout << "Build Start\n";
 
     std::cout << "Config file path: " << buildData.configFile << '\n';
@@ -20,7 +22,7 @@ void App::Build(const AppBuildData& buildData)
     for (const auto& [root, unit, target] : buildData.dependencies)
         std::cout << "Dependancy{Root: " << root << ", UnitName: " << unit << ", Target: " << target << "}\n";
 
-    std::cout << std::flush;
+    std::cout << "\n=====================================================\n\n" << std::flush;
 
     OBT::LuaConfigReaderFactory luaConfigReaderFactory = OBT::LuaConfigReaderFactory();
 

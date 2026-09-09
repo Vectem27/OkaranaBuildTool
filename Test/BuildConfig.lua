@@ -1,3 +1,28 @@
 units = {
-    Test = 56;
+    Project = {
+        UnitRulesFileName = "{UnitName}.{UnitType}.lua";
+        UnitRulesFieldName = "{UnitName}Rules";
+
+        BuildDirectory = "Build/{TargetName}";
+
+        ModuleDirectory = "Modules/{ModuleName}";
+        ModuleRulesFileName = "{ModuleName}.lua";
+        ModuleRulesFieldName = "{ModuleName}Rules";
+
+        TargetsDirectory = "Targets";
+        TargetRulesFileName = "{TargetName}.Target.lua";
+        TargetRulesFieldName = "{TargetName}Rules";
+
+        SubUnits = {
+            StandardPlugins = {
+                UnitType = "Plugin";
+                SubUnitDirectory = "Plugins";
+                Recursive = true;
+            }
+        }
+    };
+
+    Plugin = {
+
+    }
 }
