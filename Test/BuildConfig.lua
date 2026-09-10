@@ -17,12 +17,19 @@ units = {
             StandardPlugins = {
                 UnitType = "Plugin";
                 SubUnitDirectory = "Plugins";
-                Recursive = true;
+                RecursiveDir = true;
             }
         }
     };
 
     Plugin = {
+        UnitRulesFileName = "{UnitName}.{UnitType}.lua";
+        UnitRulesFieldName = "{UnitName}Rules";
 
+        BuildDirectory = "Build/{TargetName}";
+
+        ModuleDirectory = "Modules/{ModuleName}";
+        ModuleRulesFileName = "{ModuleName}.lua";
+        ModuleRulesFieldName = "{ModuleName}Rules";
     }
 }

@@ -4,7 +4,7 @@
 #include <ostream>
 
 #include "LuaConfigReaderFactory.hpp"
-#include "ProjectBuildManager.hpp"
+#include "ProjectBuildConfigManager.hpp"
 
 
 void App::Build(const AppBuildData& buildData)
@@ -26,5 +26,5 @@ void App::Build(const AppBuildData& buildData)
 
     OBT::LuaConfigReaderFactory luaConfigReaderFactory = OBT::LuaConfigReaderFactory();
 
-    OBT::ProjectBuildManager buildManager(luaConfigReaderFactory, buildData.configFile);
+    OBT::ProjectBuildConfigManager buildManager(luaConfigReaderFactory, buildData.configFile);
 }

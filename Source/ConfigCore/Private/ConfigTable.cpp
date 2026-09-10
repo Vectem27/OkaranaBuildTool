@@ -32,7 +32,14 @@ std::tuple<std::string, const ConfigField&> ConfigTable::Iterator::operator*() c
 
 
 
-ConfigTable& ConfigTable::Each(std::function<void(const std::string&, const ConfigField&)> callback)
+ConfigTable& ConfigTable::Each(std::function<void(const std::string&, ConfigField&)> callback)
+{
+    for (const auto& [key, value] : fields)
+        callback(key, *value);
+    return *this;
+}
+
+const ConfigTable& ConfigTable::Each(std::function<void(const std::string&, const ConfigField&)> callback) const
 {
     for (const auto& [key, value] : fields)
         callback(key, *value);

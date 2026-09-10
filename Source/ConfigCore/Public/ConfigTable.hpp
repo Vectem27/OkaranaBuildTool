@@ -35,7 +35,8 @@ namespace OBT
 
         Iterator end() { return {"", fields}; }
 
-        ConfigTable& Each(std::function<void(const std::string&, const ConfigField&)> callback);
+        ConfigTable& Each(std::function<void(const std::string&, ConfigField&)> callback);
+        const ConfigTable& Each(std::function<void(const std::string&, const ConfigField&)> callback) const;
 
         ConfigField& Add(const std::string& fieldName, const ConfigField& field);
 
