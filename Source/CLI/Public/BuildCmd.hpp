@@ -11,6 +11,7 @@ struct DependencyDefinition
 {
     std::filesystem::path rootPath;
     std::string unitName;
+    std::string unitType;
     std::string target;
 };
 
@@ -24,13 +25,15 @@ public:
     std::string getUnitName() const;
     std::filesystem::path getConfigFilePath() const;
     std::string getTarget() const;
+    std::string getUnitType() const;
 
     BuildCmd& onBuild(std::function<void(const BuildCmd&)> callback);
 private:
-    std::vector<std::tuple<std::filesystem::path, std::string, std::string>> dependencies;
+    std::vector<std::tuple<std::filesystem::path, std::string, std::string, std::string>> dependencies;
     std::filesystem::path rootPath;
     std::string relativeUnitName;
     std::string target;
+    std::string unitType;
     std::filesystem::path configFile;
     std::function<void(const BuildCmd&)> callback;
 };

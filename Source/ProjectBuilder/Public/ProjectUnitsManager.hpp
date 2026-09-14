@@ -1,0 +1,66 @@
+#pragma once
+
+#include "IConfigReaderFactory.hpp"
+#include "IUnitManager.hpp"
+#include <string>
+#include <unordered_map>
+
+namespace OBT
+{
+    class IBuildConfigManager;
+    class IConfigReaderFactory;
+
+    struct ManagerUnitInfo
+    {
+        std::string unitName;
+        std::string unitType;
+        std::filesystem::path targetFilePath;
+        std::filesystem::path unitRootPath;
+        std::filesystem::path unitRulesFilePath;
+    };
+
+    class ProjectUnitsManager : public IUnitManager
+    {
+    public:
+        /**
+         * @brief Construct a new ProjectUnitsManager object
+         *
+         * @throw BuildException
+         * @param buildConfigManager 
+         * @param mainUnitConfig 
+         */
+        ProjectUnitsManager(
+            const std::filesystem::path& configFilePath, 
+            const IBuildConfigManager& buildConfigManager, 
+            const IConfigReaderFactory& configReaderFactory, 
+            const ManagerUnitInfo& mainUnitConfig);
+        ~ProjectUnitsManager() = default;
+
+        /**
+         * @brief Add a new unit as a dependency
+         * 
+         * @throw BuildException
+         * @param unitConfig 
+         */
+        void AddDependencyUnit(const ManagerUnitInfo& unitConfig);
+
+        virtual UnitRules GetMainUnitRules() override;
+        virtual UnitRules GetUnitRules(const std::string& unitName) override;
+    protected:
+        /**
+        * @brief Fetch unit rules from its info.
+        * 
+        * @throw BuildException
+        * @param unitInfo 
+        * @return UnitRules 
+        */
+        virtual UnitRules ProcessUnit(const ManagerUnitInfo& unitInfo);
+    private:
+        std::filesystem::path configFilePath;
+        const IBuildConfigManager& buildConfigManager;
+        const IConfigReaderFactory& configReaderFactory;
+
+        UnitRules cachedMainUnitRules;
+        std::unordered_map<std::string, UnitRules> unitsRules;
+    };
+};

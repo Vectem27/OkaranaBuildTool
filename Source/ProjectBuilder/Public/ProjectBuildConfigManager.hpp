@@ -20,5 +20,6 @@ namespace OBT
 
     private:
         std::vector<UnitConfig> unitConfigs;
+        std::filesystem::path configFilePath;
     };
 }

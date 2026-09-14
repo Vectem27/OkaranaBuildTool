@@ -1,6 +1,5 @@
 #include "ProjectBuildConfigManager.hpp"
 
-#include "ConfigCommonChecker.hpp"
 #include "ConfigTable.hpp"
 #include "ConfigField.hpp"
 #include "CoreException.hpp"
@@ -16,6 +15,7 @@ using namespace OBT;
 
 ProjectBuildConfigManager::ProjectBuildConfigManager(IConfigReaderFactory& configReaderFactory, const std::filesystem::path& configFilePath)
 {
+    this->configFilePath = configFilePath;
     auto configReader = std::unique_ptr<IConfigReader>(configReaderFactory.CreateConfigReader());
     configReader->Read(configFilePath);
 
@@ -58,7 +58,7 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
     const std::string MODULE_RULES_FILE_NAME_FIELD = "ModuleRulesFileName";
     const std::string MODULE_RULES_FIELD_NAME_FIELD = "ModuleRulesFieldName";
 
-    const std::string TARGETS_DIRECTORY_FIELD = "TargetDirectory";
+    const std::string TARGETS_DIRECTORY_FIELD = "TargetsDirectory";
     const std::string TARGET_RULES_FILE_NAME_FIELD = "TargetRulesFileName";
     const std::string TARGET_RULES_FIELD_NAME_FIELD = "TargetRulesFieldName";
 
@@ -71,7 +71,7 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
 
     config.unitType = unitTypeName;
 
-    config.unitFileName = unitTypeField.GetField(UNIT_RULES_FILE_NAME_FIELD).GetAsString();
+    config.unitRulesFileName = unitTypeField.GetField(UNIT_RULES_FILE_NAME_FIELD).GetAsString();
     config.unitRulesFieldName = unitTypeField.GetField(UNIT_RULES_FIELD_NAME_FIELD).GetAsString();
 
     config.buildDir = unitTypeField.GetField(BUILD_DIRECTORY_FIELD).GetAsString();
@@ -91,6 +91,7 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
     if (!unitTypeField.HasField(TARGETS_DIRECTORY_FIELD))
         return config;
 
+    config.targetConfig.emplace();
     config.targetConfig->targetsDir = unitTypeField.GetField(TARGETS_DIRECTORY_FIELD).GetAsString();
     config.targetConfig->targetRulesFileName = unitTypeField.GetField(TARGET_RULES_FILE_NAME_FIELD).GetAsString();
     config.targetConfig->targetRulesFieldName = unitTypeField.GetField(TARGET_RULES_FIELD_NAME_FIELD).GetAsString();
@@ -104,12 +105,12 @@ SubUnitConfig ProjectBuildConfigManager::ParseSubUnitConfig(const std::string& s
 
     const std::string SUBUNIT_DIRECTORY_FIELD = "SubUnitDirectory";
     const std::string SUBUNIT_TYPE_FIELD = "UnitType";
-    const std::string RECURSIVE_DIR_FIELD = "RecursiveDir";
+    const std::string SUBUNIT_FIELD_NAME_FIELD = "FieldName";
 
     SubUnitConfig config;
     config.unitType = subUnitsTable.GetField(SUBUNIT_TYPE_FIELD).GetAsString();
     config.subUnitDirectory = subUnitsTable.GetField(SUBUNIT_DIRECTORY_FIELD).GetAsString();
-    config.bRecursiveDir = subUnitsTable.GetField(RECURSIVE_DIR_FIELD).GetAsBool();
+    config.fieldName = subUnitsTable.GetField(SUBUNIT_FIELD_NAME_FIELD).GetAsString();
 
     return config;
 }
@@ -117,5 +118,11 @@ SubUnitConfig ProjectBuildConfigManager::ParseSubUnitConfig(const std::string& s
 
 UnitConfig ProjectBuildConfigManager::GetUnitConfig(const std::string& unitType) const
 {
-    return UnitConfig();
+    for(const auto& conf : unitConfigs)
+    {
+        if(conf.unitType == unitType)
+            return conf;
+    }
+
+    throw CoreException("Unit type config for '" + unitType + "' not found");
 }

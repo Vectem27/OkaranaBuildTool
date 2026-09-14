@@ -1,7 +1,7 @@
 units = {
     Project = {
-        UnitRulesFileName = "{UnitName}.{UnitType}.lua";
-        UnitRulesFieldName = "{UnitName}Rules";
+        UnitRulesFileName = "{UnitName}.Project.lua";
+        UnitRulesFieldName = "{UnitName}UnitRules";
 
         BuildDirectory = "Build/{TargetName}";
 
@@ -17,14 +17,14 @@ units = {
             StandardPlugins = {
                 UnitType = "Plugin";
                 SubUnitDirectory = "Plugins";
-                RecursiveDir = true;
+                FieldName = "Plugins"
             }
         }
     };
 
     Plugin = {
-        UnitRulesFileName = "{UnitName}.{UnitType}.lua";
-        UnitRulesFieldName = "{UnitName}Rules";
+        UnitRulesFileName = "{UnitName}.Plugin.lua";
+        UnitRulesFieldName = "{UnitName}UnitRules";
 
         BuildDirectory = "Build/{TargetName}";
 

@@ -29,3 +29,12 @@ std::string TargetConfig::GetRealTargetRulesFieldName(const std::string& targetN
 {
     return ResolveStringVariable(targetRulesFileName, "TargetName", targetName);
 }
+
+std::string UnitConfig::GetRealUnitRulesFileName(const std::string& unitName) const
+{
+    return ResolveStringVariable(unitRulesFileName, "UnitName", unitName);
+}
+std::string UnitConfig::GetRealUnitRulesFieldName(const std::string& unitName) const
+{
+    return ResolveStringVariable(unitRulesFieldName, "UnitName", unitName);
+}

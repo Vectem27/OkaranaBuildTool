@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <string>
 #include <vector>
 #include <optional>
 
@@ -20,7 +21,7 @@ namespace OBT
     struct TargetConfig
     {
         std::filesystem::path targetsDir;
-        std::string targetRulesFileName;
+        std::filesystem::path targetRulesFileName;
         std::string targetRulesFieldName;
 
         std::filesystem::path GetRealTargetRulesFilePath(const std::string& targetName) const;
@@ -31,13 +32,13 @@ namespace OBT
     {
         std::filesystem::path subUnitDirectory;
         std::string unitType;
-        bool bRecursiveDir;
+        std::string fieldName;
     };
 
     struct UnitConfig
     {
         std::string unitType;
-        std::string unitFileName;
+        std::string unitRulesFileName;
         std::string unitRulesFieldName;
 
         std::filesystem::path buildDir;
@@ -46,13 +47,14 @@ namespace OBT
         std::optional<TargetConfig> targetConfig;
         std::vector<SubUnitConfig> subUnitsConfig;
 
+        std::string GetRealUnitRulesFileName(const std::string& unitName) const;
+        std::string GetRealUnitRulesFieldName(const std::string& unitName) const;
     };
 
     class IBuildConfigManager
     {
     public:
         virtual ~IBuildConfigManager() = default;
-
         virtual UnitConfig GetUnitConfig(const std::string& unitType) const = 0;
     };
 }

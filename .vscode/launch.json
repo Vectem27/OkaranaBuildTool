@@ -10,8 +10,9 @@
             "args": [
                 "build",
                 "Test",
-                "TestUnitRules.lua",
-                "test",
+                "Test",
+                "Project",
+                "TestTarget",
                 "-c",
                 "Test/BuildConfig.lua"
             ],

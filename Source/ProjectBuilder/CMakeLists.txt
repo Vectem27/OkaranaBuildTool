@@ -1,4 +1,7 @@
-add_library(ProjectBuilder STATIC Private/ProjectBuildConfigManager.cpp)
+add_library(ProjectBuilder STATIC 
+    Private/ProjectBuildConfigManager.cpp
+    Private/ProjectUnitsManager.cpp
+)
 
 target_include_directories(ProjectBuilder
     PUBLIC Public
