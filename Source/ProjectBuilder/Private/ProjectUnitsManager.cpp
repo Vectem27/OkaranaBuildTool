@@ -7,11 +7,17 @@
 #include "IConfigReaderFactory.hpp"
 #include "IUnitManager.hpp"
 #include <filesystem>
+#include <iostream>
+#include <string>
+#include <unordered_map>
 
 namespace fs = std::filesystem;
 
 static fs::path FindSubUnitDirectory(const fs::path& root, std::filesystem::path unitRulesFilePath)
 {
+    if (!fs::is_directory(root))
+        return {};
+
     for (const auto& entry : fs::recursive_directory_iterator(root))
     {
         if (!entry.is_directory())
@@ -35,6 +41,9 @@ ProjectUnitsManager::ProjectUnitsManager(
     const ManagerUnitInfo& mainUnitConfig)
     : configFilePath(configFilePath), buildConfigManager(buildConfigManager), configReaderFactory(configReaderFactory)
 {
+    isInititalized = false;
+    unprocessedUnits = {};
+    unitsRules = {};
     UnitRules rules = ProcessUnit(mainUnitConfig);
     cachedMainUnitRules = rules;
     unitsRules[mainUnitConfig.unitName] = rules;
@@ -65,6 +74,9 @@ UnitRules ProjectUnitsManager::GetUnitRules(const std::string& unitName)
 
 UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
 {
+    if (isInititalized)
+        throw BuildException("Trying to process unit after unit manager initialization");
+
     const std::string UNIT_RULES_MODULES_FIELD = "Modules";
 
     UnitRules result;
@@ -100,19 +112,32 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
 
         ConfigTable subUnitField = unitRulesField.GetField(subUnitConfig.fieldName);
         subUnitField.Each([&, this](const std::string& subUnitName, ConfigField& field) {
+            if (unprocessedUnits.contains(subUnitName) || unitsRules.contains(subUnitName))
+                throw BuildException("Multiple units with the same name : " + subUnitName);
+
             ConfigTable subUnitInfo = field.GetAsTable();
 
-            result.subUnits[subUnitName] = SubUnitsData{
+            SubUnitsData subData{
                 .unitName = subUnitName,
                 .unitType = subUnitConfig.unitType
             };
+
+            result.subUnits[subUnitName] = subData;
+
+            unprocessedUnits[subUnitName] = subData;
         });
     }
 
     // Process sub units info
 
-    for(const auto& [name, data] : result.subUnits)
+    std::unordered_map<std::string, ManagerUnitInfo> managerUnitInfoToProcess;
+
+    // Try to process remaining sub units
+    for(auto it = unprocessedUnits.begin(); it != unprocessedUnits.end();)
     {
+        const std::string& name = it->first;
+        const auto& data = it->second;
+
         SubUnitConfig subUnitConfig;
         for(const auto& conf : config.subUnitsConfig)
         {
@@ -122,12 +147,16 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
                 break;
             }
         }
-
         std::filesystem::path subUnitRulesFile = buildConfigManager.GetUnitConfig(data.unitType).GetRealUnitRulesFileName(name);
-
         std::filesystem::path subUnitDir = FindSubUnitDirectory(
                 unitInfo.unitRootPath / subUnitConfig.subUnitDirectory, 
                 subUnitRulesFile);
+
+        if (subUnitDir.empty()) // Continue if doesn't exists
+        {
+            it = unprocessedUnits.erase(it);
+            continue;
+        }
 
         ManagerUnitInfo subUnitInfo = ManagerUnitInfo{
             .unitName = name,
@@ -136,9 +165,19 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
             .unitRootPath = subUnitDir,
             .unitRulesFilePath = subUnitDir / subUnitRulesFile
         };
-
-        unitsRules[name] = ProcessUnit(subUnitInfo);
+        managerUnitInfoToProcess[name] = subUnitInfo;
+        ++it;
     }
 
+    for(const auto& [name, data] : managerUnitInfoToProcess)
+        unitsRules[name] = ProcessUnit(data);
+
+
     return result;
+}
+
+bool ProjectUnitsManager::Process()
+{
+    isInititalized = true;
+    return unprocessedUnits.empty();
 }

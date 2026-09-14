@@ -46,6 +46,8 @@ namespace OBT
 
         virtual UnitRules GetMainUnitRules() override;
         virtual UnitRules GetUnitRules(const std::string& unitName) override;
+
+        virtual bool Process();
     protected:
         /**
         * @brief Fetch unit rules from its info.
@@ -62,5 +64,9 @@ namespace OBT
 
         UnitRules cachedMainUnitRules;
         std::unordered_map<std::string, UnitRules> unitsRules;
+
+        std::unordered_map<std::string, SubUnitsData> unprocessedUnits;
+
+        bool isInititalized;
     };
 };

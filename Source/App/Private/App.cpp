@@ -51,10 +51,14 @@ void App::Build(const AppBuildData& buildData)
         std::filesystem::path targetFile = targetConfig.GetRealTargetRulesFilePath(depData.target);
 
         OBT::ManagerUnitInfo depUnitInfo{
-        .unitName = depData.unitName,
-        .unitType = depData.unitType,
-        .targetFilePath = targetFile,
-        .unitRootPath = depData.rootPath
-    };
+            .unitName = depData.unitName,
+            .unitType = depData.unitType,
+            .targetFilePath = targetFile,
+            .unitRootPath = depData.rootPath
+        };
+        unitManager.AddDependencyUnit(depUnitInfo);
     }   
+
+    if(!unitManager.Process())
+        throw std::runtime_error("Unknown unit manager processing error : Processing failed");
 }
