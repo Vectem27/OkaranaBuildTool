@@ -16,7 +16,7 @@ std::filesystem::path ModuleConfig::GetRealModuleRulesFileName(const std::string
 
 std::string ModuleConfig::GetRealModuleRulesFieldName(const std::string& moduleName) const
 {
-    return ResolveStringVariable(moduleRulesFileName, "ModuleName", moduleName);
+    return ResolveStringVariable(moduleRulesFieldName, "ModuleName", moduleName);
 }
 
 

@@ -44,8 +44,8 @@ namespace OBT
          */
         void AddDependencyUnit(const ManagerUnitInfo& unitConfig);
 
-        virtual UnitRules GetMainUnitRules() override;
-        virtual UnitRules GetUnitRules(const std::string& unitName) override;
+        virtual UnitRules GetMainUnitRules() const override;
+        virtual UnitRules GetUnitRules(const std::string& unitName) const override;
 
         virtual bool Process();
     protected:

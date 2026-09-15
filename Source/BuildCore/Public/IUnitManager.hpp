@@ -23,8 +23,9 @@ namespace OBT
         std::string name;
         std::string unitType;
         std::filesystem::path unitRootPath;
+        std::filesystem::path unitRulesFilePath;
         std::unordered_map<std::string, UnitModuleData> modules;
-        std::unordered_map<std::string, SubUnitsData> subUnits;
+        std::unordered_map<std::string, SubUnitsData> dependencyUnits;
     };
 
     class IUnitManager
@@ -32,7 +33,7 @@ namespace OBT
     public:
         virtual ~IUnitManager() = default;
 
-        virtual UnitRules GetMainUnitRules() = 0;
+        virtual UnitRules GetMainUnitRules() const = 0;
 
         /**
          * @brief Get the Unit Rules object
@@ -41,6 +42,6 @@ namespace OBT
          * @param unitName 
          * @return UnitRules 
          */
-        virtual UnitRules GetUnitRules(const std::string& unitName) = 0;
+        virtual UnitRules GetUnitRules(const std::string& unitName) const = 0;
     };
 }

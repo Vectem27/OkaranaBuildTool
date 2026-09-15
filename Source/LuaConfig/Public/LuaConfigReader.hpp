@@ -5,9 +5,11 @@
 #include "ConfigTypes.hpp"
 #include "IConfigReader.hpp"
 
+#include <cstdlib>
 #include <sol/sol.hpp>
 #include <sol/table.hpp>
 
+#include <charconv>
 
 namespace OBT
 {
@@ -42,10 +44,30 @@ namespace OBT
     };
 
 
+    static bool IsLuaInteger(const std::string& value)
+    {
+        if (value.empty())
+            return false;
+
+        int result;
+        const auto [ptr, ec] = std::from_chars(
+            value.data(),
+            value.data() + value.size(),
+            result);
+
+        return ec == std::errc{} && ptr == value.data() + value.size();
+    }
+
     template<LuaIndexable T>
     ConfigField LuaConfigReader::BuildField(const std::string& fieldName, T& luaObject) const
     {
-        sol::object field = luaObject[fieldName.c_str()];
+        sol::object field;
+        if (IsLuaInteger(fieldName))
+
+            
+            field = luaObject[std::strtol(fieldName.c_str(), nullptr, 10)];
+        else
+            field = luaObject[fieldName.c_str()];
         if (!field.valid())
             throw ConfigError("Field not found: " + fieldName);
 

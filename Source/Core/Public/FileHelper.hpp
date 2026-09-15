@@ -25,4 +25,13 @@ namespace OBT
      * @return std::filesystem::path 
      */
     std::filesystem::path GetScriptsPath();
+
+    /**
+     * @brief Find a file path recursively inside a root directory
+     * 
+     * @param root The root directory
+     * @param relativePath The relative path to find (can be a file with relative path)
+     * @return std::filesystem::path Return the file path or empty path if failed
+     */
+    std::filesystem::path FindRelativePath(const std::filesystem::path& root, const std::filesystem::path& relativePath);
 }

@@ -55,12 +55,12 @@ void ProjectUnitsManager::AddDependencyUnit(const ManagerUnitInfo& unitConfig)
     unitsRules[unitConfig.unitName] = rules;
 }
 
-UnitRules ProjectUnitsManager::GetMainUnitRules()
+UnitRules ProjectUnitsManager::GetMainUnitRules() const
 {
     return cachedMainUnitRules;
 }
 
-UnitRules ProjectUnitsManager::GetUnitRules(const std::string& unitName)
+UnitRules ProjectUnitsManager::GetUnitRules(const std::string& unitName) const
 {
     try 
     {
@@ -74,6 +74,8 @@ UnitRules ProjectUnitsManager::GetUnitRules(const std::string& unitName)
 
 UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
 {
+    // TODO: Add the linked target to the rules
+
     if (isInititalized)
         throw BuildException("Trying to process unit after unit manager initialization");
 
@@ -85,11 +87,12 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
     result.unitRootPath = unitInfo.unitRootPath;
 
     UnitConfig config = buildConfigManager.GetUnitConfig(unitInfo.unitType);
+    result.unitRulesFilePath = unitInfo.unitRootPath / config.GetRealUnitRulesFileName(unitInfo.unitName);
 
-    IConfigReader* configReader = configReaderFactory.CreateConfigReader();
+    auto configReader = std::unique_ptr<IConfigReader>(configReaderFactory.CreateConfigReader());
     configReader->Read(configFilePath);
     configReader->Read(unitInfo.targetFilePath);
-    configReader->Read(unitInfo.unitRootPath / config.GetRealUnitRulesFileName(unitInfo.unitName));
+    configReader->Read(result.unitRulesFilePath);
 
     ConfigTable unitRulesField = configReader->GetField(config.GetRealUnitRulesFieldName(unitInfo.unitName)).GetAsTable();
 
@@ -122,7 +125,7 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
                 .unitType = subUnitConfig.unitType
             };
 
-            result.subUnits[subUnitName] = subData;
+            result.dependencyUnits[subUnitName] = subData;
 
             unprocessedUnits[subUnitName] = subData;
         });

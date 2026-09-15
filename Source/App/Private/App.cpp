@@ -8,6 +8,7 @@
 #include "LuaConfigReaderFactory.hpp"
 #include "ProjectBuildConfigManager.hpp"
 #include "ProjectUnitsManager.hpp"
+#include "ProjectModuleManager.hpp"
 
 
 void App::Build(const AppBuildData& buildData)
@@ -61,4 +62,7 @@ void App::Build(const AppBuildData& buildData)
 
     if(!unitManager.Process())
         throw std::runtime_error("Unknown unit manager processing error : Processing failed");
+
+    OBT::ProjectModuleManager moduleManager(mainUnitInfo.unitName, luaConfigReaderFactory, buildconfigManager, unitManager, std::vector<std::filesystem::path>({buildData.configFile}));
+    // Do the same for the main unit sub units
 }

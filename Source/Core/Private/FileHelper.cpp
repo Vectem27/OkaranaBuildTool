@@ -1,6 +1,7 @@
 #include "FileHelper.hpp"
 #include "CoreException.hpp"
 
+#include <filesystem>
 #include <stdexcept>
 
 
@@ -39,4 +40,23 @@ fs::path OBT::GetResourcesPath()
 fs::path OBT::GetScriptsPath()
 {
     return GetResourcesPath() / "Scripts";
+}
+
+fs::path OBT::FindRelativePath(const std::filesystem::path& root, const std::filesystem::path& relativePath)
+{
+    if (!fs::is_directory(root))
+        return {};
+
+    if (fs::exists(root / relativePath))
+        return root / relativePath;
+
+    for (const auto& entry : fs::recursive_directory_iterator(root))
+    {
+        const fs::path candidate = entry.path() / relativePath;
+
+        if (fs::exists(candidate))
+            return candidate;
+    }
+
+    return {};
 }
