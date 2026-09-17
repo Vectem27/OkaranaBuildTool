@@ -2,10 +2,12 @@
 add_subdirectory(Core)
 add_subdirectory(ConfigCore)
 add_subdirectory(BuildCore)
+add_subdirectory(CompilerCore)
 
 # Implementations
 add_subdirectory(LuaConfig)
 add_subdirectory(ProjectBuilder)
+add_subdirectory(ProjectCompiler)
 
 # App
 add_subdirectory(App)

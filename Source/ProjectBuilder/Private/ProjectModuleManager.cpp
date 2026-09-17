@@ -82,6 +82,7 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     const std::string MODULE_PRIVATE_INC_FIELD = "PrivateIncludes";
     const std::string MODULE_PUBLIC_DEP_FIELD = "PublicDependencies";
     const std::string MODULE_PRIVATE_DEP_FIELD = "PrivateDependencies";
+    const std::string MODULE_CODE_DIR_FIELD = "CodeDirectory";
 
     ModuleRules result;
     result.name = moduleName;
@@ -115,6 +116,8 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     if (!fs::is_regular_file(moduleRulesFilePath))
         throw BadFileException("Bad module rules file : " + moduleName);
 
+    result.rootDir = moduleRootPath;
+
     // Execute and explore the script
 
     const std::string moduleRulesFieldName = unitConfig.modulesConfig.GetRealModuleRulesFieldName(moduleName);
@@ -122,6 +125,8 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     configReader->Read(moduleRulesFilePath);
 
     ConfigTable moduleField = configReader->GetField(moduleRulesFieldName).GetAsTable();
+
+    result.codeDir = moduleField.GetField(MODULE_CODE_DIR_FIELD).GetAsString();
 
     moduleField.GetField(MODULE_PUBLIC_INC_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& inc){
         result.publicIncludePaths.push_back(inc.GetAsString());

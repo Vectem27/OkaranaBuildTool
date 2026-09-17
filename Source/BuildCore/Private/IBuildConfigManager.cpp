@@ -38,3 +38,8 @@ std::string UnitConfig::GetRealUnitRulesFieldName(const std::string& unitName) c
 {
     return ResolveStringVariable(unitRulesFieldName, "UnitName", unitName);
 }
+
+std::string UnitConfig::GetRealBuildDir(const std::string& targetName) const
+{
+    return ResolveStringVariable(buildDir, "TargetName", targetName);
+}

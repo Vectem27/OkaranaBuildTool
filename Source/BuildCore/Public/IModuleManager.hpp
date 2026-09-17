@@ -3,18 +3,23 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
+#include <filesystem>
 
 namespace OBT
 {
     struct ModuleRules
     {
         std::string name;
+
+        std::filesystem::path rootDir;
+        std::filesystem::path codeDir;
         
         std::vector<std::string> publicIncludePaths;
         std::vector<std::string> privateIncludePaths;
 
         std::vector<std::string> publicDependencies;
         std::vector<std::string> privateDependencies;
+
     };
 
     class IModuleManager

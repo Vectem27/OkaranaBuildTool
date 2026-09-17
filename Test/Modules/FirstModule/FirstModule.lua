@@ -1,7 +1,9 @@
 FirstModuleRules = {
-    PublicIncludes = { "Sources/Public" };
-    PrivateIncludes = { "Sources" };
+    PublicIncludes = { "Public" };
+    PrivateIncludes = { "." };
 
     PublicDependencies = {};
     PrivateDependencies = {};
+
+    CodeDirectory = "Source";
 }

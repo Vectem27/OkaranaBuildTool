@@ -49,6 +49,7 @@ namespace OBT
 
         std::string GetRealUnitRulesFileName(const std::string& unitName) const;
         std::string GetRealUnitRulesFieldName(const std::string& unitName) const;
+        std::string GetRealBuildDir(const std::string& targetName) const;
     };
 
     class IBuildConfigManager
