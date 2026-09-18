@@ -32,6 +32,7 @@ namespace OBT
         std::vector<FileCompilationInfo> filesToCompile;
 
         std::unordered_map<std::string, std::string> languageStandardOverride;
+        std::string optimisationLevelOverride;
         std::string floatingPointModelOverride;
 
         std::vector<std::filesystem::path> includePaths;
@@ -44,5 +45,6 @@ namespace OBT
         std::vector<std::pair<std::string, std::string>> additionalInformation; // Key-value
 
         bool addDebugInfo;
+        bool bCompileForSharedUnit;
     };
 }

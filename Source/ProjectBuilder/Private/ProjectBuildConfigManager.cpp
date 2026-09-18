@@ -22,7 +22,7 @@ ProjectBuildConfigManager::ProjectBuildConfigManager(IConfigReaderFactory& confi
 
     std::cout << "Fetching units types from config file: " << configFilePath << std::endl;
 
-    configReader->GetField("units").CheckTable([this](const ConfigTable& units){
+    configReader->GetField("Units").CheckTable([this](const ConfigTable& units){
         try 
         {
             units.Each([this](const std::string& unitType, const ConfigField& field) {

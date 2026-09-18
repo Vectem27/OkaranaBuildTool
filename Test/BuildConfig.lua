@@ -1,4 +1,4 @@
-units = {
+Units = {
     Project = {
         UnitRulesFileName = "{UnitName}.Project.lua";
         UnitRulesFieldName = "{UnitName}UnitRules";

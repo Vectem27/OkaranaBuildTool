@@ -1,3 +1,3 @@
 #pragma once
 
-int Test(int x = 0);
+int Test(int x);

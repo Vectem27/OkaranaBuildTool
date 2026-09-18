@@ -125,6 +125,7 @@ void CompileModule(
         .pchPath = {},
         .filesToCompile = {},
         .languageStandardOverride = {},
+        .optimisationLevelOverride = "Fast",
         .floatingPointModelOverride = "Strict",
         .includePaths = {},
         .systemIncludePaths = {},
@@ -132,7 +133,8 @@ void CompileModule(
         .definitions = {},
         .undefinitions = {},
         .additionalInformation = {},
-        .addDebugInfo = true
+        .addDebugInfo = true,
+        .bCompileForSharedUnit = false
     };
 
     fs::path codeRoot = modRules.rootDir / modRules.codeDir;
@@ -145,9 +147,9 @@ void CompileModule(
         {
             auto path = entry.path();
             if (path.extension() == ".c")
-                compInfo.filesToCompile.emplace_back(path.filename(), buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "C");
+                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "C");
             else if (path.extension() == ".cpp")
-                compInfo.filesToCompile.emplace_back(path.filename(), buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "C");
+                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "C");
         }
     }
 
@@ -161,6 +163,7 @@ void CompileModule(
 
     compInfo.languageStandardOverride["C"] = "C23";
     compInfo.languageStandardOverride["CPP"] = "CPP20";
+
 
     moduleCompiler.CompileModule(compInfo);
 }

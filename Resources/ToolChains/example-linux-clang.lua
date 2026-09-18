@@ -37,7 +37,7 @@ function CreateTargetOption(Architecture)
         realArch = "riscv64"
     end
 
-    return "-target " .. realArch .. "-unknown-" .. realOS .. "-" .. env
+    return "-target " .. realArch .. "-unknown-" .. realOS .. "-" .. env .. " "
 end
 
 function GetCompilationCmd(Lang, Standard)

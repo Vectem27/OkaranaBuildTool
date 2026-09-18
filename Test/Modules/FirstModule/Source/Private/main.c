@@ -2,7 +2,7 @@
 
 int main()
 {
-    return Test();
+    return Test(4);
 }
 
 int Test(int x) { return x * 2; }
