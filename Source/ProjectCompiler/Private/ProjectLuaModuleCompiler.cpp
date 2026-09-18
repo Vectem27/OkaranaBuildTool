@@ -1,5 +1,6 @@
 #include "ProjectLuaModuleCompiler.hpp"
 
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <ostream>
@@ -7,14 +8,17 @@
 #include <sol/state.hpp>
 #include <sol/table.hpp>
 
+#include "BuildException.hpp"
 #include "CompilationException.hpp"
+#include "Process.hpp"
 
+#include <future>
 
 using namespace OBT;
 
 void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info)
 {
-    std::cout << "Start module compilation : " << info.output << std::endl;
+    std::cout << "Start module compilation : " << info.moduleName << std::endl;
 
     sol::state lua;
     lua.open_libraries(
@@ -26,6 +30,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info)
 
     lua.safe_script_file(std::filesystem::absolute("./Resources/ToolChains/example-linux-clang.lua"));
     sol::protected_function GetCompileCmd = lua["CreateCompileCmd"];
+    sol::protected_function GetArchiveCmd = lua["CreateArchiveCmd"];
 
     sol::table input = lua.create_table();
     input["Architecture"] = info.target.cpuArchitecture;
@@ -59,11 +64,16 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info)
         forcedIncludes.add(path.string());
     input["ForcedIncludes"] = forcedIncludes;
 
+    sol::table objects = lua.create_table();
+
+    std::vector<std::future<int>> futuresCompilations;
+
     for (const auto& fileInfo : info.filesToCompile)
     {
         input["Language"] = fileInfo.language;
         input["InFile"] = fileInfo.inputFilePath.string();
         input["OutFile"] = fileInfo.outputFilePath.string();
+        objects.add(fileInfo.outputFilePath.string());
 
         if(!std::filesystem::exists(fileInfo.outputFilePath.parent_path()))
             std::filesystem::create_directories(fileInfo.outputFilePath.parent_path());
@@ -79,5 +89,47 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info)
 
         std::string cmd = result;
         std::cout << "    Command : " << cmd << std::endl;
+
+         futuresCompilations.emplace_back(std::async(
+            std::launch::async,
+            [cmd]()
+            {
+                return Process::Execute(cmd);
+            }));
     } 
+
+    bool bCanArchive = true;
+
+    for (auto& future : futuresCompilations)
+    {
+        int result = future.get();
+        if (result != EXIT_SUCCESS)
+            bCanArchive = false;
+    }
+
+    if (!bCanArchive)
+        throw BuildException("Failed to compile module : " + info.moduleName);
+
+    std::cout << "Creating the library" << std::endl;
+    sol::table archiveInputs = lua.create_table();
+    archiveInputs["OutDir"] = info.outputDir.string();
+    archiveInputs["Library"] = info.moduleName;
+    archiveInputs["Objects"] = objects;
+
+    if (!std::filesystem::exists(info.outputDir))
+        std::filesystem::create_directories(info.outputDir);
+
+    sol::protected_function_result result = GetArchiveCmd(archiveInputs);
+
+    if (!result.valid())
+    {
+        sol::error error = result;
+        throw CompilationException(std::string("Lua error: ") + error.what());
+    }
+
+    std::string cmd = result;
+    std::cout << "    Command : " << cmd << std::endl;
+
+    if(Process::Execute(cmd) != EXIT_SUCCESS)
+        throw BuildException("Failed to archive module : " + info.moduleName);
 }

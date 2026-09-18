@@ -24,7 +24,8 @@ namespace OBT
 ;
     struct ModuleCompilationInfo
     {
-        std::filesystem::path output;
+        std::string moduleName;
+        std::filesystem::path outputDir;
 
         CompilationTargetInfo target;
 
@@ -46,5 +47,22 @@ namespace OBT
 
         bool addDebugInfo;
         bool bCompileForSharedUnit;
+    };
+
+    enum class LinkType
+    {
+        SHARED,
+        EXECUTABLE
+    };
+    struct UnitLinkInfo
+    {
+        std::string unitName;
+        std::filesystem::path outputDir;
+
+        std::vector<std::filesystem::path> additionalLibraryDirs;
+        std::vector<std::vector<std::string>> libGroups;
+
+        bool addDebugInfo;
+        LinkType linkType; 
     };
 }

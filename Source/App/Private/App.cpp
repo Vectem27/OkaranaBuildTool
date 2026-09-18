@@ -120,7 +120,8 @@ void CompileModule(
 
     auto modRules = moduleManager.GetModuleRules(modName);
     OBT::ModuleCompilationInfo compInfo{
-        .output = buildOutputDir / "lib" / modName,
+        .moduleName = modName,
+        .outputDir = buildOutputDir / "lib",
         .target = {"Linux", "X86_64", ""},
         .pchPath = {},
         .filesToCompile = {},

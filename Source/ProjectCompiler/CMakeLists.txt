@@ -1,5 +1,7 @@
 add_library(ProjectCompiler STATIC 
     "Private/ProjectLuaModuleCompiler.cpp"
+    "Private/Process.cpp"
+    "Private/ProjectLuaUnitLinker.cpp"
 )
 
 

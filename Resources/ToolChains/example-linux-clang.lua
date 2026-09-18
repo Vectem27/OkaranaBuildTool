@@ -146,7 +146,7 @@ end
 ]]
 
 function CreateArchiveCmd(Inputs)
-    local Command = "llvm-ar rcDTs " .. Inputs.Library .. " "
+    local Command = "ar rcDs " .. Inputs.OutDir .. "/lib" .. Inputs.Library .. ".a "
     
     for _, value in ipairs(Inputs.Objects) do
         Command = Command .. '"' .. value .. '" '
@@ -178,10 +178,12 @@ end
 
 function CreateLinkCmd(Inputs)
     --Change rpath to change shared lib path
-    local Command = "clang++ -fuse-ld=lld -Wl,-rpath,'$ORIGIN/lib'" 
+    local Command = "clang++ -fuse-ld=lld "
             .. CreateTargetOption(Inputs.Architecture)  
             .. CreateLinkOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.FloatingPoint)
-
+    for _, value in ipairs(Inputs.RunPaths) do
+        Command = Command .. "-Wl,-rpath,'$ORIGIN/'" .. value .. " "
+    end
     for _, value in ipairs(Inputs.Objects) do
         Command = Command .. '"' .. value .. '" '
     end
