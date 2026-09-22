@@ -8,7 +8,6 @@
 #include <sol/state.hpp>
 #include <sol/table.hpp>
 
-#include "BuildException.hpp"
 #include "CompilationException.hpp"
 #include "Process.hpp"
 
@@ -108,7 +107,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info)
     }
 
     if (!bCanArchive)
-        throw BuildException("Failed to compile module : " + info.moduleName);
+        throw CompilationException("Failed to compile module : " + info.moduleName);
 
     std::cout << "Creating the library" << std::endl;
     sol::table archiveInputs = lua.create_table();
@@ -131,5 +130,5 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info)
     std::cout << "    Command : " << cmd << std::endl;
 
     if(Process::Execute(cmd) != EXIT_SUCCESS)
-        throw BuildException("Failed to archive module : " + info.moduleName);
+        throw CompilationException("Failed to archive module : " + info.moduleName);
 }

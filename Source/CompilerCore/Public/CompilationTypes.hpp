@@ -59,10 +59,19 @@ namespace OBT
         std::string unitName;
         std::filesystem::path outputDir;
 
+        CompilationTargetInfo target;
+        std::string optimisationLevelOverride;
+
         std::vector<std::filesystem::path> additionalLibraryDirs;
         std::vector<std::vector<std::string>> libGroups;
+        std::vector<std::string> sharedLibs;
+
+        std::vector<std::filesystem::path> runPaths;
 
         bool addDebugInfo;
         LinkType linkType; 
+
+        std::vector<std::pair<std::string, std::string>> additionalInformation; // Key-value
+
     };
 }

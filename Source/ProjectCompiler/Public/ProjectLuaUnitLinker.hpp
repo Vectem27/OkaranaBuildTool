@@ -1,11 +1,11 @@
 #pragma once
 
-#include "IModuleCompiler.hpp"
+#include "IUnitLinker.hpp"
 #include "CompilationTypes.hpp"
 
 namespace OBT
 {
-    class ProjectLuaUnitLinker : public IModuleCompiler
+    class ProjectLuaUnitLinker : public IUnitLinker
     {
     public:
         ProjectLuaUnitLinker() = default;

@@ -1,0 +1,84 @@
+#include "ProjectLuaUnitLinker.hpp"
+#include "CompilationException.hpp"
+#include "CompilationTypes.hpp"
+#include "Process.hpp"
+#include <filesystem>
+#include <iostream>
+
+#include <sol/sol.hpp>
+
+using namespace OBT;
+
+void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info)
+{
+    std::cout << "Start unit link : " << info.unitName << std::endl;
+
+    sol::state lua;
+    lua.open_libraries(
+        sol::lib::base,
+        sol::lib::table,
+        sol::lib::string,
+        sol::lib::math
+    );
+
+    lua.safe_script_file(std::filesystem::absolute("./Resources/ToolChains/example-linux-clang.lua"));
+    sol::protected_function GetLinkCmd = lua["CreateLinkCmd"];
+
+    if (!std::filesystem::exists(info.outputDir))
+        std::filesystem::create_directories(info.outputDir);
+
+    sol::table input = lua.create_table();
+    input["OutputName"] = (info.outputDir / info.unitName).string();
+    input["Architecture"] = info.target.cpuArchitecture;
+    input["Debug"] = info.addDebugInfo;
+    input["Optimisation"] = info.optimisationLevelOverride;
+    input["LinkType"] = info.linkType == LinkType::SHARED ? "Shared" : "Executable";
+    
+    sol::table runPaths = lua.create_table();
+    for (const auto& path : info.runPaths)
+        runPaths.add(path.string());
+
+    input["RunPaths"] = runPaths;
+
+    sol::table objects = lua.create_table();
+    input["Objects"] = objects;
+
+    sol::table libPaths = lua.create_table();
+    for (const auto& path : info.additionalLibraryDirs)
+        libPaths.add(path.string());
+    input["LibPaths"] = libPaths;
+
+    sol::table libs = lua.create_table();
+    for (const auto& grp : info.libGroups)
+    {
+        if (grp.empty())
+            continue;
+
+        if (grp.size() == 1)
+        {
+            libs.add(grp[0]);
+            continue;
+        }
+
+        sol::table libGroup = lua.create_table();
+        for (const auto& lib : grp)
+            libGroup.add(lib);
+        libs.add(libGroup);
+    }
+    input["Libs"] = libs;
+
+
+    sol::protected_function_result result = GetLinkCmd(input);
+
+    if (!result.valid())
+    {
+        sol::error error = result;
+        throw CompilationException(std::string("Lua error: ") + error.what());
+    }
+
+    std::string cmd = result;
+    std::cout << "    Command : " << cmd << std::endl;
+
+    if(Process::Execute(cmd) != EXIT_SUCCESS)
+        throw CompilationException("Failed to link unit : " + info.unitName);
+}

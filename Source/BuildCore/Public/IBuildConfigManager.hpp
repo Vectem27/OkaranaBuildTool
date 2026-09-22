@@ -35,6 +35,13 @@ namespace OBT
         std::string fieldName;
     };
 
+    enum class UnitBuildType
+    {
+        EXECUTABLE,
+        STATIC,
+        SHARED
+    };
+
     struct UnitConfig
     {
         std::string unitType;
@@ -46,6 +53,8 @@ namespace OBT
         ModuleConfig modulesConfig;
         std::optional<TargetConfig> targetConfig;
         std::vector<SubUnitConfig> subUnitsConfig;
+
+        UnitBuildType buildType;
 
         std::string GetRealUnitRulesFileName(const std::string& unitName) const;
         std::string GetRealUnitRulesFieldName(const std::string& unitName) const;

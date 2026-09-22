@@ -64,6 +64,7 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
 
     const std::string SUBUNITS_FIELD = "SubUnits";
 
+    const std::string BUILD_TYPE_FIELD = "BuildDirectory";
 
     std::cout << "Parsing unit type config for: " << unitTypeName << std::endl;
 
@@ -79,6 +80,24 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
     config.modulesConfig.moduleDir = unitTypeField.GetField(MODULE_DIRECTORY_FIELD).GetAsString();
     config.modulesConfig.moduleRulesFileName = unitTypeField.GetField(MODULE_RULES_FILE_NAME_FIELD).GetAsString();
     config.modulesConfig.moduleRulesFieldName = unitTypeField.GetField(MODULE_RULES_FIELD_NAME_FIELD).GetAsString();
+
+    if (unitTypeField.HasField(BUILD_TYPE_FIELD))
+    {
+        auto buildTypeStr = unitTypeField.GetField(BUILD_TYPE_FIELD).GetAsString();
+
+        if (buildTypeStr == "Executable")
+            config.buildType = UnitBuildType::EXECUTABLE;
+        else if (buildTypeStr == "Static")
+            config.buildType = UnitBuildType::STATIC;
+        else if (buildTypeStr == "Shared")
+            config.buildType = UnitBuildType::SHARED;
+        else
+        {
+            std::cout << "Warning: Unknown unit build type '" << buildTypeStr << ", the field is set by default to 'Executable'" << std::endl;
+            config.buildType = UnitBuildType::EXECUTABLE;
+        }
+    }
+
 
     if (unitTypeField.HasField(SUBUNITS_FIELD))
     {

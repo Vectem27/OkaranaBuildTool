@@ -19,7 +19,9 @@ Units = {
                 SubUnitDirectory = "Plugins";
                 FieldName = "Plugins"
             }
-        }
+        },
+
+        BuildType = "Executable"
     };
 
     Plugin = {
@@ -31,5 +33,7 @@ Units = {
         ModuleDirectory = "Modules/{ModuleName}";
         ModuleRulesFileName = "{ModuleName}.lua";
         ModuleRulesFieldName = "{ModuleName}Rules";
+
+        BuildType = "Static"
     }
 }

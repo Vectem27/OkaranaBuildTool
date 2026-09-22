@@ -180,7 +180,7 @@ function CreateLinkCmd(Inputs)
     --Change rpath to change shared lib path
     local Command = "clang++ -fuse-ld=lld "
             .. CreateTargetOption(Inputs.Architecture)  
-            .. CreateLinkOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.FloatingPoint)
+            .. CreateLinkOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.LinkType)
     for _, value in ipairs(Inputs.RunPaths) do
         Command = Command .. "-Wl,-rpath,'$ORIGIN/'" .. value .. " "
     end

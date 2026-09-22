@@ -12,10 +12,12 @@
 #include "IBuildConfigManager.hpp"
 #include "IModuleCompiler.hpp"
 #include "IModuleManager.hpp"
+#include "IUnitLinker.hpp"
 #include "LuaConfigReaderFactory.hpp"
 #include "ProjectBuildConfigManager.hpp"
 #include "ProjectDependencyScheduler.hpp"
 #include "ProjectLuaModuleCompiler.hpp"
+#include "ProjectLuaUnitLinker.hpp"
 #include "ProjectUnitsManager.hpp"
 #include "ProjectModuleManager.hpp"
 
@@ -82,7 +84,6 @@ void App::Build(const AppBuildData& buildData)
 
     OBT::ProjectModuleManager moduleManager(mainUnitInfo.unitName, luaConfigReaderFactory, buildconfigManager, unitManager, std::vector<fs::path>({buildData.configFile}));
     
-    OBT::ProjectDependencyScheduler dependencyScheduler;
 
     auto modCompiler = std::make_unique<OBT::ProjectLuaModuleCompiler>();
 
@@ -90,24 +91,48 @@ void App::Build(const AppBuildData& buildData)
 
     auto mainUnitConfig = buildconfigManager.GetUnitConfig(buildData.unitType);
 
-    const fs::path moduleBuildOutputDir = buildData.rootPath / mainUnitConfig.GetRealBuildDir("TestTarget") / "Linux" / "ModuleLibs";
+    const fs::path buildOutput = buildData.rootPath / mainUnitConfig.GetRealBuildDir("TestTarget") / "Linux";
+    const fs::path moduleBuildOutputDir = buildOutput / "ModuleLibs";
     if(!fs::exists(moduleBuildOutputDir))
         fs::create_directories(moduleBuildOutputDir);
 
     for(const auto& [modName, _] : mainUnitRules.modules)
         CompileModule(*modCompiler, moduleManager, moduleBuildOutputDir, modName);   
 
-    //for(const auto& [modName, _] : mainUnitRules.modules)
-    //{
-    //    dependencyScheduler.AddNode(modName);
-    //    auto modRules = moduleManager.GetModuleRules(modName);
-    //    for (const auto& modDep : modRules.publicDependencies)
-    //        dependencyScheduler.AddDependency(modName, modDep);
-    //    for (const auto& modDep : modRules.privateDependencies)
-    //        dependencyScheduler.AddDependency(modName, modDep);
-    //}
+
+
+    OBT::UnitLinkInfo linkInfo {
+        .unitName = mainUnitInfo.unitName,
+        .outputDir = buildOutput,
+        .target = {"Linux", "X86_64", ""},
+        .optimisationLevelOverride = "Fast",
+        .additionalLibraryDirs = {moduleBuildOutputDir / "lib" },
+        .libGroups = {},
+        .sharedLibs = {},
+        .runPaths = {},
+        .addDebugInfo = true,
+        .linkType = OBT::LinkType::EXECUTABLE,
+        .additionalInformation = {}
+    };
+
+    OBT::ProjectDependencyScheduler modDependencyScheduler;
+
+    for(const auto& [modName, _] : mainUnitRules.modules)
+    {
+        modDependencyScheduler.AddNode(modName);
+        auto modRules = moduleManager.GetModuleRules(modName);
+        for (const auto& modDep : modRules.publicDependencies)
+            modDependencyScheduler.AddDependency(modName, modDep);
+        for (const auto& modDep : modRules.privateDependencies)
+            modDependencyScheduler.AddDependency(modName, modDep);
+    }
+
+    linkInfo.libGroups = modDependencyScheduler.Schedule();
 
     // Do the same for the main unit sub units
+
+    std::unique_ptr<OBT::IUnitLinker> linker = std::make_unique<OBT::ProjectLuaUnitLinker>();
+    linker->LinkUnit(linkInfo);
 
     std::cout << "Finished" << std::endl;
 }
