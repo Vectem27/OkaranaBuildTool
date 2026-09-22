@@ -64,7 +64,7 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
 
     const std::string SUBUNITS_FIELD = "SubUnits";
 
-    const std::string BUILD_TYPE_FIELD = "BuildDirectory";
+    const std::string BUILD_TYPE_FIELD = "BuildType";
 
     std::cout << "Parsing unit type config for: " << unitTypeName << std::endl;
 
