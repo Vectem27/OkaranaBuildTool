@@ -2,6 +2,9 @@ TestUnitRules = {
     Modules = {
         FirstModule = {
             
+        },
+        SecondModule = {
+            
         }
     },
     Plugins = {

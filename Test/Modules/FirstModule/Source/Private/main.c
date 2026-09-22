@@ -1,8 +1,10 @@
 #include "main.h"
+#include <stdlib.h>
+#include <stdio.h>
 
 int main()
 {
-    return Test(4);
-}
+    printf("%s\n", TestFunction(4));
 
-int Test(int x) { return x * 2; }
+    return EXIT_SUCCESS;
+}

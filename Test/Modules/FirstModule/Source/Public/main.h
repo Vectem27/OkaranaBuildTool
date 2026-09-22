@@ -1,3 +1,3 @@
 #pragma once
 
-int Test(int x);
+#include "test.h"
