@@ -9,6 +9,6 @@ namespace OBT
     public:
         virtual ~IUnitLinker() = default;
 
-        virtual void LinkUnit(const UnitLinkInfo& info) = 0;
+        virtual void LinkUnit(const UnitLinkInfo& info) const = 0;
     };
 }

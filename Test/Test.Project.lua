@@ -9,7 +9,7 @@ TestUnitRules = {
     },
     Plugins = {
         PlugTest = {
-            
+            Compile = true
         }
     }
 }

@@ -9,7 +9,7 @@
 
 using namespace OBT;
 
-void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info)
+void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
 {
     std::cout << "Start unit link : " << info.unitName << std::endl;
 

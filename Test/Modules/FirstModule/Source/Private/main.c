@@ -2,9 +2,10 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+
 int main()
 {
-    printf("%s\n", TestFunction(4));
+    printf("%s\n", TestFunction(GetNum()));
 
     return EXIT_SUCCESS;
 }

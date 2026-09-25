@@ -10,6 +10,8 @@ namespace OBT
     {
         std::string unitName;
         std::string unitType;
+
+        bool bCompile;
     };
 
     struct UnitModuleData

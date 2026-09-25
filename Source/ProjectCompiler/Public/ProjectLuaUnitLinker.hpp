@@ -10,6 +10,6 @@ namespace OBT
     public:
         ProjectLuaUnitLinker() = default;
 
-        virtual void LinkUnit(const UnitLinkInfo& info) override;
+        virtual void LinkUnit(const UnitLinkInfo& info) const override;
     };
 }

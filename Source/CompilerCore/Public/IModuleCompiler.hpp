@@ -9,6 +9,6 @@ namespace OBT
     public:
         virtual ~IModuleCompiler() = default;
 
-        virtual void CompileModule(const ModuleCompilationInfo& info) = 0;
+        virtual void CompileModule(const ModuleCompilationInfo& info) const = 0;
     };
 }

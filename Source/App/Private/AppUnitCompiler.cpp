@@ -1,0 +1,249 @@
+#include "AppUnitCompiler.hpp"
+#include "CompilationTypes.hpp"
+#include "IBuildConfigManager.hpp"
+#include "IModuleCompiler.hpp"
+#include "IModuleManager.hpp"
+#include "IUnitLinker.hpp"
+#include "IUnitManager.hpp"
+#include "ProjectDependencyScheduler.hpp"
+
+#include <filesystem>
+#include <iostream>
+#include <unordered_set>
+
+#define fs std::filesystem
+
+
+void AddModuleInclude(std::unordered_set<std::string>& addedModules, std::unordered_set<fs::path>& includes, const OBT::IModuleManager& moduleManager, const std::string& modName, bool bRecursive, bool addPrivate = false);
+void AddUnitLinkDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIgnoreFirst = false);
+void AddUnitModuleDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, const OBT::IBuildConfigManager& configManager, const OBT::IModuleManager& modManager, const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIsFirst = false);
+
+void CompileModule(
+    const OBT::IModuleCompiler& moduleCompiler,
+    const OBT::IModuleManager& moduleManager, /* const OBT::TargetManager& targetManager,*/ 
+    const fs::path& buildOutputDir, const std::string& modName);
+
+AppUnitCompiler::AppUnitCompiler( 
+        const OBT::IBuildConfigManager& configManager,
+        const OBT::IModuleCompiler& modCompiler, const OBT::IModuleManager& modManager,
+        const OBT::IUnitManager& unitManager, const OBT::IUnitLinker& linker)
+    : configManager(configManager), modCompiler(modCompiler), modManager(modManager), unitManager(unitManager), linker(linker)
+{
+
+}
+
+std::filesystem::path GetUnitBuildOutput(const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, const std::string& targetName, const std::string& osTarget)
+{
+    auto unitRules = unitManager.GetUnitRules(unitName);
+    auto unitConfig = configManager.GetUnitConfig(unitRules.unitType);
+    return unitRules.unitRootPath / unitConfig.GetRealBuildDir(targetName) / osTarget;
+}
+
+void AppUnitCompiler::CompileUnit(const std::string& unitName)
+{
+    const fs::path MOD_REL_OUT_PATH = "ModuleLibs";
+
+    const OBT::UnitRules unitRules = unitManager.GetUnitRules(unitName);
+    const OBT::UnitConfig unitConfig = configManager.GetUnitConfig(unitRules.unitType);
+
+    const fs::path& buildOutput = GetUnitBuildOutput(configManager, unitManager, unitName, "TestTarget", "Linux");
+
+    const fs::path moduleBuildOutputDir = buildOutput / MOD_REL_OUT_PATH;
+    if(!fs::exists(moduleBuildOutputDir))
+        fs::create_directories(moduleBuildOutputDir);
+
+    for(const auto& [modName, _] : unitRules.modules)
+        CompileModule(modCompiler, modManager, moduleBuildOutputDir, modName);  
+    
+    if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
+    {
+        std::cout << "Finished" << std::endl;
+        return;
+    }
+
+    OBT::UnitLinkInfo linkInfo {
+        .unitName = unitName,
+        .outputDir = buildOutput,
+        .target = {"Linux", "X86_64", ""},
+        .optimisationLevelOverride = "Fast",
+        .additionalLibraryDirs = {moduleBuildOutputDir / "lib" },
+        .libGroups = {},
+        .sharedLibs = {},
+        .runPaths = {},
+        .addDebugInfo = true,
+        .linkType = OBT::LinkType::EXECUTABLE,
+        .additionalInformation = {}
+    };
+
+    if (unitConfig.buildType == OBT::UnitBuildType::SHARED)
+        linkInfo.linkType = OBT::LinkType::SHARED;
+
+    OBT::ProjectDependencyScheduler modDependencyScheduler;
+    std::unordered_set<std::string> modAddedUnits;
+    AddUnitModuleDeps(modAddedUnits, modDependencyScheduler, configManager, modManager, unitManager, unitName, true);
+
+    for (const auto& unit : modAddedUnits) // Static unit modules
+        linkInfo.additionalLibraryDirs.push_back(GetUnitBuildOutput(configManager, unitManager, unit, "TestTarget", "Linux") / MOD_REL_OUT_PATH / "lib");
+
+    linkInfo.libGroups = modDependencyScheduler.Schedule();
+
+    OBT::ProjectDependencyScheduler unitDependencyScheduler;
+    std::unordered_set<std::string> addedUnits;
+
+    AddUnitLinkDeps(addedUnits, unitDependencyScheduler, configManager, unitManager, unitName, true);
+
+    /*for (auto& grp : unitDependencyScheduler.Schedule())
+        linkInfo.libGroups.emplace_back(std::move(grp));
+
+    for (const auto& unit : addedUnits) // Shared unit modules
+        linkInfo.additionalLibraryDirs.push_back(GetUnitBuildOutput(configManager, unitManager, unit, "TestTarget", "Linux"));
+    */
+    linker.LinkUnit(linkInfo);
+
+    std::cout << "Finished" << std::endl;
+}
+
+
+void CompileModule(
+    const OBT::IModuleCompiler& moduleCompiler,
+    const OBT::IModuleManager& moduleManager, /* const OBT::TargetManager& targetManager,*/ 
+    const fs::path& buildOutputDir, const std::string& modName)
+{
+
+    auto modRules = moduleManager.GetModuleRules(modName);
+    OBT::ModuleCompilationInfo compInfo{
+        .moduleName = modName,
+        .outputDir = buildOutputDir / "lib",
+        .target = {"Linux", "X86_64", ""},
+        .pchPath = {},
+        .filesToCompile = {},
+        .languageStandardOverride = {},
+        .optimisationLevelOverride = "Fast",
+        .floatingPointModelOverride = "Strict",
+        .includePaths = {},
+        .systemIncludePaths = {},
+        .forcedIncludes = {},
+        .definitions = {},
+        .undefinitions = {},
+        .additionalInformation = {},
+        .addDebugInfo = true,
+        .bCompileForSharedUnit = false
+    };
+
+    fs::path codeRoot = modRules.rootDir / modRules.codeDir;
+    if (!fs::is_directory(codeRoot))
+        return;
+
+    for (const auto& entry : fs::recursive_directory_iterator(codeRoot))
+    {
+        if (entry.is_regular_file())
+        {
+            auto path = entry.path();
+            if (path.extension() == ".c")
+                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "C");
+            else if (path.extension() == ".cpp")
+                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "C");
+        }
+    }
+
+    std::unordered_set<std::string> addedModules;
+    std::unordered_set<fs::path> includes;
+
+    AddModuleInclude(addedModules, includes, moduleManager, modName, true, true);
+
+    compInfo.includePaths = std::vector<fs::path>(includes.begin(), includes.end());
+
+
+    compInfo.languageStandardOverride["C"] = "C23";
+    compInfo.languageStandardOverride["CPP"] = "CPP20";
+
+
+    moduleCompiler.CompileModule(compInfo);
+}
+
+
+void AddModuleInclude(
+    std::unordered_set<std::string>& addedModules, std::unordered_set<fs::path>& includes, 
+    const OBT::IModuleManager& moduleManager, const std::string& modName, 
+    bool bRecursive, bool bAddPrivate)
+{
+    if (addedModules.contains(modName))
+        return;
+
+    addedModules.insert(modName);
+
+    auto modRules = moduleManager.GetModuleRules(modName);
+    fs::path codeRoot = modRules.rootDir / modRules.codeDir;
+
+    for (const auto& incPath : modRules.publicIncludePaths)
+        includes.insert(codeRoot / incPath);
+
+    if (bAddPrivate)
+    {
+        for (const auto& incPath : modRules.privateIncludePaths)
+            includes.insert(codeRoot / incPath);
+    }
+
+    for (const auto& modDep : modRules.publicDependencies)
+        AddModuleInclude(addedModules, includes, moduleManager, modDep, bRecursive);
+
+    if (!bAddPrivate)
+        return;
+
+    for (const auto& modDep : modRules.privateDependencies)
+        AddModuleInclude(addedModules, includes, moduleManager, modDep, bRecursive);
+}
+
+
+void AddUnitLinkDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIgnoreFirst)
+{
+    if (addedUnits.contains(unitName))
+        return;
+
+    addedUnits.insert(unitName);
+
+    const auto unitRules = unitManager.GetUnitRules(unitName);
+    const auto unitConfig = configManager.GetUnitConfig(unitRules.unitType);
+
+    if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
+        return;
+
+    if (!bIgnoreFirst)
+        scheduler.AddNode(unitName);
+
+    for (const auto& [depName, info] : unitRules.dependencyUnits)
+    {
+        if(!bIgnoreFirst)
+            scheduler.AddDependency(unitName, depName);
+        AddUnitLinkDeps(addedUnits, scheduler, configManager, unitManager, depName);
+    }
+}
+
+void AddUnitModuleDeps(
+    std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, 
+    const OBT::IBuildConfigManager& configManager, const OBT::IModuleManager& modManager, 
+    const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIsFirst)
+{
+    if (addedUnits.contains(unitName))
+        return;
+    addedUnits.insert(unitName);
+
+    auto unitRules = unitManager.GetUnitRules(unitName);
+    auto unitConfig = configManager.GetUnitConfig(unitRules.unitType);
+
+    if (!bIsFirst && unitConfig.buildType != OBT::UnitBuildType::STATIC)
+        return;
+
+    for(const auto& [modName, _] : unitRules.modules)
+    {
+        scheduler.AddNode(modName);
+        auto modRules = modManager.GetModuleRules(modName);
+        for (const auto& modDep : modRules.publicDependencies)
+            scheduler.AddDependency(modName, modDep);
+        for (const auto& modDep : modRules.privateDependencies)
+            scheduler.AddDependency(modName, modDep);
+    }
+
+    for(const auto& [depName,_] : unitRules.dependencyUnits)
+        AddUnitModuleDeps(addedUnits, scheduler, configManager, modManager, unitManager, depName);
+}

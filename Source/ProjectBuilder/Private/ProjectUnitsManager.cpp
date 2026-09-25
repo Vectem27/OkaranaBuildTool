@@ -80,6 +80,7 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
         throw BuildException("Trying to process unit after unit manager initialization");
 
     const std::string UNIT_RULES_MODULES_FIELD = "Modules";
+    const std::string SUB_UNIT_COMPILE_FIELD = "Compile";
 
     UnitRules result;
     result.name = unitInfo.unitName;
@@ -120,9 +121,14 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
 
             ConfigTable subUnitInfo = field.GetAsTable();
 
+            bool bCompile = false;
+            if (subUnitInfo.HasField(SUB_UNIT_COMPILE_FIELD))
+                bCompile = subUnitInfo.GetField(SUB_UNIT_COMPILE_FIELD).GetAsBool();
+
             SubUnitsData subData{
                 .unitName = subUnitName,
-                .unitType = subUnitConfig.unitType
+                .unitType = subUnitConfig.unitType,
+                .bCompile = bCompile
             };
 
             result.dependencyUnits[subUnitName] = subData;

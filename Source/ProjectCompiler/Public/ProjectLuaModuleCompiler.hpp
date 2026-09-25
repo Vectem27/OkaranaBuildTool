@@ -9,6 +9,6 @@ namespace OBT
     public:
         ProjectLuaModuleCompiler() = default;
 
-        virtual void CompileModule(const ModuleCompilationInfo& info) override;
+        virtual void CompileModule(const ModuleCompilationInfo& info) const override;
     };
 }

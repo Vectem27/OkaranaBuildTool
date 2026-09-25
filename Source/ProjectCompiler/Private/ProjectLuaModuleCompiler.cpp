@@ -15,7 +15,7 @@
 
 using namespace OBT;
 
-void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info)
+void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) const
 {
     std::cout << "Start module compilation : " << info.moduleName << std::endl;
 

@@ -1,4 +1,4 @@
-add_library(App STATIC Private/App.cpp)
+add_library(App STATIC Private/App.cpp Private/AppUnitCompiler.cpp)
 
 
 target_include_directories(App
