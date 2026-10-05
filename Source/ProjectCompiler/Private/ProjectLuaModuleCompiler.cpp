@@ -9,6 +9,7 @@
 #include <sol/table.hpp>
 
 #include "CompilationException.hpp"
+#include "FileHelper.hpp"
 #include "Process.hpp"
 
 #include <future>
@@ -27,7 +28,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         sol::lib::math
     );
 
-    lua.safe_script_file(std::filesystem::absolute("./Resources/ToolChains/example-linux-clang.lua"));
+    lua.safe_script_file(GetToolchainPath() / "example-linux-clang.lua");
     sol::protected_function GetCompileCmd = lua["CreateCompileCmd"];
     sol::protected_function GetArchiveCmd = lua["CreateArchiveCmd"];
 
@@ -89,7 +90,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         std::string cmd = result;
         std::cout << "    Command : " << cmd << std::endl;
 
-         futuresCompilations.emplace_back(std::async(
+        futuresCompilations.emplace_back(std::async(
             std::launch::async,
             [cmd]()
             {

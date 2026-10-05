@@ -73,6 +73,10 @@ void App::Build(const AppBuildData& buildData)
         throw std::runtime_error("Unknown unit manager processing error : Processing failed");
 
     OBT::ProjectModuleManager moduleManager(mainUnitInfo.unitName, *luaConfigReaderFactory, buildConfigManager, unitManager, std::vector<fs::path>({buildData.configFile}));
+    
+    for (const auto& depData : buildData.dependencies)
+        moduleManager.AddUnitModules(depData.unitName);
+
     auto modCompiler = std::make_unique<OBT::ProjectLuaModuleCompiler>();
     auto linker = std::make_unique<OBT::ProjectLuaUnitLinker>();
 

@@ -27,6 +27,13 @@ namespace OBT
     std::filesystem::path GetScriptsPath();
 
     /**
+     * @brief Get the toolchain folder path
+     * 
+     * @return std::filesystem::path 
+     */
+    std::filesystem::path GetToolchainPath();
+
+    /**
      * @brief Find a file path recursively inside a root directory
      * 
      * @param root The root directory

@@ -203,8 +203,10 @@ function CreateLinkCmd(Inputs)
             Command = Command .. "-Wl,--end-group "
         end
     end
-
-    return Command .. "-o " .. Inputs.OutputName
+    if (Inputs.LinkType == "Shared") then
+        return Command .. "-o " .. Inputs.OutputDir .. "/" .. "lib" .. Inputs.OutputName .. ".so"
+    end
+    return Command .. "-o " .. Inputs.OutputDir .. "/" .. Inputs.OutputName
 end
 
 

@@ -83,6 +83,6 @@ void OnBuildCheck(const BuildCmd& cmd, AppBuildData& buildData)
 
     auto dependenciesDef = cmd.getDependencies();
 
-    for (const auto& [rootPath, unitFilePath, unitType, targetName] : dependenciesDef)
-        buildData.dependencies.push_back({rootPath, unitFilePath, unitType, targetName});
+    for (const auto& [rootPath, unitName, unitType, targetName] : dependenciesDef)
+        buildData.dependencies.push_back({rootPath, unitName, unitType, targetName});
 }

@@ -1,6 +1,7 @@
 #include "ProjectLuaUnitLinker.hpp"
 #include "CompilationException.hpp"
 #include "CompilationTypes.hpp"
+#include "FileHelper.hpp"
 #include "Process.hpp"
 #include <filesystem>
 #include <iostream>
@@ -21,14 +22,15 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
         sol::lib::math
     );
 
-    lua.safe_script_file(std::filesystem::absolute("./Resources/ToolChains/example-linux-clang.lua"));
+    lua.safe_script_file(GetToolchainPath() / "example-linux-clang.lua");
     sol::protected_function GetLinkCmd = lua["CreateLinkCmd"];
 
     if (!std::filesystem::exists(info.outputDir))
         std::filesystem::create_directories(info.outputDir);
 
     sol::table input = lua.create_table();
-    input["OutputName"] = (info.outputDir / info.unitName).string();
+    input["OutputName"] = info.unitName;
+    input["OutputDir"] = info.outputDir.string();
     input["Architecture"] = info.target.cpuArchitecture;
     input["Debug"] = info.addDebugInfo;
     input["Optimisation"] = info.optimisationLevelOverride;

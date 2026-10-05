@@ -20,7 +20,7 @@ ProjectBuildConfigManager::ProjectBuildConfigManager(IConfigReaderFactory& confi
     configReader->Read(configFilePath);
 
 
-    std::cout << "Fetching units types from config file: " << configFilePath << std::endl;
+    //std::cout << "Fetching units types from config file: " << configFilePath << std::endl;
 
     configReader->GetField("Units").CheckTable([this](const ConfigTable& units){
         try 
@@ -32,7 +32,7 @@ ProjectBuildConfigManager::ProjectBuildConfigManager(IConfigReaderFactory& confi
                     return;
                 }
 
-                std::cout << "Unit type: " << unitType << std::endl;
+                //std::cout << "Unit type: " << unitType << std::endl;
 
                 UnitConfig unitTypeConfig = ParseUnitTypeConfig(unitType, field.GetAsTable());
                 unitConfigs.push_back(unitTypeConfig);
@@ -66,7 +66,7 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
 
     const std::string BUILD_TYPE_FIELD = "BuildType";
 
-    std::cout << "Parsing unit type config for: " << unitTypeName << std::endl;
+    //std::cout << "Parsing unit type config for: " << unitTypeName << std::endl;
 
     UnitConfig config;
 
@@ -120,7 +120,7 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
 
 SubUnitConfig ProjectBuildConfigManager::ParseSubUnitConfig(const std::string& subUnitRuleName, const ConfigTable& subUnitsTable)
 {
-    std::cout << "Parsing sub-unit config : " << subUnitRuleName << std::endl;
+    //std::cout << "Parsing sub-unit config : " << subUnitRuleName << std::endl;
 
     const std::string SUBUNIT_DIRECTORY_FIELD = "SubUnitDirectory";
     const std::string SUBUNIT_TYPE_FIELD = "UnitType";

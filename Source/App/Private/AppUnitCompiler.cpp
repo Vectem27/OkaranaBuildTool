@@ -142,7 +142,7 @@ void CompileModule(
             if (path.extension() == ".c")
                 compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "C");
             else if (path.extension() == ".cpp")
-                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "C");
+                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "CPP");
         }
     }
 

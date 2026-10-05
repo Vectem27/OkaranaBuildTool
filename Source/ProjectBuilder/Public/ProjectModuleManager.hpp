@@ -26,8 +26,9 @@ namespace OBT
         virtual ModuleRules GetModuleRules(const std::string& moduleName) const override;
         virtual std::unordered_set<std::string> GetModuleNames() const override;
 
-    protected:
         void AddUnitModules(const std::string& unitName);
+        
+    protected:
         ModuleRules ReadModuleRules(const UnitRules& unitRules, const std::string& moduleName) const;
 
     protected:

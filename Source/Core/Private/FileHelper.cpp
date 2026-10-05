@@ -42,6 +42,11 @@ fs::path OBT::GetScriptsPath()
     return GetResourcesPath() / "Scripts";
 }
 
+fs::path OBT::GetToolchainPath()
+{
+    return GetResourcesPath() / "ToolChains";
+}
+
 fs::path OBT::FindRelativePath(const std::filesystem::path& root, const std::filesystem::path& relativePath)
 {
     if (!fs::is_directory(root))
