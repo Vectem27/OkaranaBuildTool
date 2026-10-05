@@ -1,12 +1,17 @@
 #include "IBuildConfigManager.hpp"
 
 #include "StringHelper.hpp"
+#include <vector>
 
 using namespace OBT;
 
-std::filesystem::path ModuleConfig::GetRealModuleDirectory(const std::string& moduleName) const
+std::vector<std::filesystem::path> ModuleConfig::GetRealModuleDirectories(const std::string& moduleName) const
 {
-    return ResolveStringVariable(moduleDir, "ModuleName", moduleName);
+    std::vector<std::filesystem::path> res;
+    for (const auto& moduleDir : moduleDirs)
+        res.push_back(ResolveStringVariable(moduleDir, "ModuleName", moduleName));
+    return res;
+    //return ResolveStringVariable(moduleDir, "ModuleName", moduleName);
 }
 
 std::filesystem::path ModuleConfig::GetRealModuleRulesFileName(const std::string& moduleName) const

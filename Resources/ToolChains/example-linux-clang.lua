@@ -133,6 +133,10 @@ function CreateCompileCmd(Inputs)
         Command = Command .. '-D"' .. index .. '"="' .. value .. '" '
     end
 
+    for _, value in ipairs(Inputs.Undefinitions) do
+        Command = Command .. '-U"' .. value .. '" '
+    end
+
     for _, value in ipairs(Inputs.IncludePaths) do
         Command = Command .. '-I"'  .. value .. '" '
     end

@@ -41,7 +41,7 @@ namespace OBT
         std::vector<std::filesystem::path> forcedIncludes;
 
         std::vector<std::pair<std::string, std::string>> definitions;
-        std::vector<std::pair<std::string, std::string>> undefinitions;
+        std::vector<std::string> undefinitions;
 
         std::vector<std::pair<std::string, std::string>> additionalInformation; // Key-value
 

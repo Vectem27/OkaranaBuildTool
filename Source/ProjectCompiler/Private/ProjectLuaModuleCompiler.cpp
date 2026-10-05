@@ -46,7 +46,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
     sol::table undefinitions = lua.create_table();
     for(const auto& def : info.undefinitions)
-        definitions[def.first] = def.second;
+        definitions.add(def);
     input["Undefinitions"] = definitions;
 
     sol::table includePaths = lua.create_table();

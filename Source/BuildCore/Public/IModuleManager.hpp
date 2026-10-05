@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 #include <filesystem>
@@ -20,6 +21,11 @@ namespace OBT
         std::vector<std::string> publicDependencies;
         std::vector<std::string> privateDependencies;
 
+        std::vector<std::filesystem::path> additionalLibrariePaths;
+        std::vector<std::string> librariesToLink;
+
+        std::vector<std::string> unDefinitions;
+        std::unordered_map<std::string, std::string> definitions;
     };
 
     class IModuleManager

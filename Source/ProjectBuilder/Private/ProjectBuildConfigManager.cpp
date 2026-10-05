@@ -54,7 +54,7 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
 
     const std::string BUILD_DIRECTORY_FIELD = "BuildDirectory";
 
-    const std::string MODULE_DIRECTORY_FIELD = "ModuleDirectory";
+    const std::string MODULE_DIRECTORY_FIELD = "ModuleDirectories";
     const std::string MODULE_RULES_FILE_NAME_FIELD = "ModuleRulesFileName";
     const std::string MODULE_RULES_FIELD_NAME_FIELD = "ModuleRulesFieldName";
 
@@ -76,8 +76,9 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
     config.unitRulesFieldName = unitTypeField.GetField(UNIT_RULES_FIELD_NAME_FIELD).GetAsString();
 
     config.buildDir = unitTypeField.GetField(BUILD_DIRECTORY_FIELD).GetAsString();
-
-    config.modulesConfig.moduleDir = unitTypeField.GetField(MODULE_DIRECTORY_FIELD).GetAsString();
+    unitTypeField.GetField(MODULE_DIRECTORY_FIELD).GetAsTable().Each([&, this](const std::string fieldName, const ConfigField& field){
+        config.modulesConfig.moduleDirs.push_back(field.GetAsString());
+    });
     config.modulesConfig.moduleRulesFileName = unitTypeField.GetField(MODULE_RULES_FILE_NAME_FIELD).GetAsString();
     config.modulesConfig.moduleRulesFieldName = unitTypeField.GetField(MODULE_RULES_FIELD_NAME_FIELD).GetAsString();
 

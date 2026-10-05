@@ -16,7 +16,7 @@
 
 void AddModuleInclude(std::unordered_set<std::string>& addedModules, std::unordered_set<fs::path>& includes, const OBT::IModuleManager& moduleManager, const std::string& modName, bool bRecursive, bool addPrivate = false);
 void AddUnitLinkDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIgnoreFirst = false);
-void AddUnitModuleDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, const OBT::IBuildConfigManager& configManager, const OBT::IModuleManager& modManager, const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIsFirst = false);
+void AddUnitModuleDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, std::vector<fs::path> additionalLibraryDirs, const OBT::IBuildConfigManager& configManager, const OBT::IModuleManager& modManager, const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIsFirst = false);
 
 void CompileModule(
     const OBT::IModuleCompiler& moduleCompiler,
@@ -80,7 +80,8 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
 
     OBT::ProjectDependencyScheduler modDependencyScheduler;
     std::unordered_set<std::string> modAddedUnits;
-    AddUnitModuleDeps(modAddedUnits, modDependencyScheduler, configManager, modManager, unitManager, unitName, true);
+    std::vector<fs::path> additionalLibraryDirs;
+    AddUnitModuleDeps(modAddedUnits, modDependencyScheduler, additionalLibraryDirs, configManager, modManager, unitManager, unitName, true);
 
     for (const auto& unit : modAddedUnits) // Static unit modules
         linkInfo.additionalLibraryDirs.push_back(GetUnitBuildOutput(configManager, unitManager, unit, "TestTarget", "Linux") / MOD_REL_OUT_PATH / "lib");
@@ -153,6 +154,9 @@ void CompileModule(
 
     compInfo.includePaths = std::vector<fs::path>(includes.begin(), includes.end());
 
+    for (const auto& [name, def] : modRules.definitions)
+        compInfo.definitions.emplace_back(name, def);
+    compInfo.undefinitions = modRules.unDefinitions;
 
     compInfo.languageStandardOverride["C"] = "C23";
     compInfo.languageStandardOverride["CPP"] = "CPP20";
@@ -221,6 +225,7 @@ void AddUnitLinkDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDe
 
 void AddUnitModuleDeps(
     std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, 
+    std::vector<fs::path> additionalLibraryDirs,
     const OBT::IBuildConfigManager& configManager, const OBT::IModuleManager& modManager, 
     const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIsFirst)
 {
@@ -238,12 +243,16 @@ void AddUnitModuleDeps(
     {
         scheduler.AddNode(modName);
         auto modRules = modManager.GetModuleRules(modName);
+        for (const auto& addLibPath : modRules.additionalLibrariePaths)
+            additionalLibraryDirs.push_back(modRules.rootDir / addLibPath);
         for (const auto& modDep : modRules.publicDependencies)
             scheduler.AddDependency(modName, modDep);
         for (const auto& modDep : modRules.privateDependencies)
             scheduler.AddDependency(modName, modDep);
+        for (const auto& addLib : modRules.librariesToLink)
+            scheduler.AddDependency(modName, addLib);
     }
 
     for(const auto& [depName,_] : unitRules.dependencyUnits)
-        AddUnitModuleDeps(addedUnits, scheduler, configManager, modManager, unitManager, depName);
+        AddUnitModuleDeps(addedUnits, scheduler, additionalLibraryDirs, configManager, modManager, unitManager, depName);
 }

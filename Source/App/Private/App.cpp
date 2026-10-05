@@ -102,6 +102,9 @@ void App::Build(const AppBuildData& buildData)
     std::vector<fs::path> unitSharedLibToCopy;
     for (const auto& [depName, depRules] : unitManager.GetAllUnitRules())
     {
+        if (depName == buildData.unitName)
+            continue;
+
         auto config = buildConfigManager.GetUnitConfig(depRules.unitType);
         if (config.buildType != OBT::UnitBuildType::SHARED)
             continue;

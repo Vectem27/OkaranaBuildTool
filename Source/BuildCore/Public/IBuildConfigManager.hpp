@@ -9,11 +9,11 @@ namespace OBT
 {
     struct ModuleConfig
     {
-        std::filesystem::path moduleDir;
+        std::vector<std::filesystem::path> moduleDirs;
         std::string moduleRulesFileName;
         std::string moduleRulesFieldName;
 
-        std::filesystem::path GetRealModuleDirectory(const std::string& moduleName) const;
+        std::vector<std::filesystem::path> GetRealModuleDirectories(const std::string& moduleName) const;
         std::filesystem::path GetRealModuleRulesFileName(const std::string& moduleName) const;
         std::string GetRealModuleRulesFieldName(const std::string& moduleName) const;
     };

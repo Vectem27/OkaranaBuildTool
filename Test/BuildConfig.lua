@@ -5,7 +5,7 @@ Units = {
 
         BuildDirectory = "Build/{TargetName}";
 
-        ModuleDirectory = "Modules/{ModuleName}";
+        ModuleDirectories = {"Modules/{ModuleName}"};
         ModuleRulesFileName = "{ModuleName}.lua";
         ModuleRulesFieldName = "{ModuleName}Rules";
 
@@ -30,7 +30,7 @@ Units = {
 
         BuildDirectory = "Build/{TargetName}";
 
-        ModuleDirectory = "Modules/{ModuleName}";
+        ModuleDirectories = {"Modules/{ModuleName}"};
         ModuleRulesFileName = "{ModuleName}.lua";
         ModuleRulesFieldName = "{ModuleName}Rules";
 

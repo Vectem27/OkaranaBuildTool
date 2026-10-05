@@ -83,6 +83,10 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     const std::string MODULE_PUBLIC_DEP_FIELD = "PublicDependencies";
     const std::string MODULE_PRIVATE_DEP_FIELD = "PrivateDependencies";
     const std::string MODULE_CODE_DIR_FIELD = "CodeDirectory";
+    const std::string MODULE_LIBRARIES_FIELD = "Libraries";
+    const std::string MODULE_LIBRARIES_PATH_FIELD = "LibraryPaths";
+    const std::string MODULE_DEFINITIONS_FIELD = "Definitions";
+    const std::string MODULE_UNDEFINITIONS_FIELD = "Undefinitions";
 
     ModuleRules result;
     result.name = moduleName;
@@ -93,7 +97,7 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
         configReader->Read(script);
 
     UnitConfig unitConfig = buildConfigManager.GetUnitConfig(unitRules.unitType);
-    const fs::path moduleDirectory = unitConfig.modulesConfig.GetRealModuleDirectory(moduleName);
+    const auto moduleDirectories = unitConfig.modulesConfig.GetRealModuleDirectories(moduleName);
     const fs::path moduleFileName = unitConfig.modulesConfig.GetRealModuleRulesFileName(moduleName);
 
     fs::path moduleRootPath;
@@ -101,13 +105,27 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
 
     if (USE_MODULE_RECURSIVE_SEARCH)
     {
-        moduleRulesFilePath = FindRelativePath(unitRules.unitRootPath / moduleDirectory, moduleFileName);
-        moduleRootPath = moduleRulesFilePath.parent_path();
+        for (const auto& moduleDirectory : moduleDirectories)
+        {
+            moduleRulesFilePath = FindRelativePath(unitRules.unitRootPath / moduleDirectory, moduleFileName);
+            if (!moduleRulesFilePath.empty())
+            {
+                moduleRootPath = moduleRulesFilePath.parent_path();
+                break;
+            }
+        }
     }
     else 
     {
-        moduleRulesFilePath = unitRules.unitRootPath / moduleDirectory / moduleFileName;
-        moduleRootPath = moduleRulesFilePath.parent_path();
+        for (const auto& moduleDirectory : moduleDirectories)
+        {
+            moduleRulesFilePath = unitRules.unitRootPath / moduleDirectory / moduleFileName;
+            if (fs::exists(moduleRulesFilePath))
+            {
+                moduleRootPath = moduleRulesFilePath.parent_path();
+                break;
+            }
+        }
     }
 
     if (!fs::is_directory(moduleRootPath))
@@ -143,6 +161,45 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     moduleField.GetField(MODULE_PRIVATE_DEP_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& dep){
         result.privateDependencies.push_back(dep.GetAsString());
     });
+
+    if (moduleField.HasField(MODULE_LIBRARIES_FIELD))
+    {
+        moduleField.GetField(MODULE_LIBRARIES_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& lib){
+            result.librariesToLink.push_back(lib.GetAsString());
+        });
+    }
+
+    if (moduleField.HasField(MODULE_LIBRARIES_PATH_FIELD))
+    {
+        moduleField.GetField(MODULE_LIBRARIES_PATH_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& libPath){
+            result.additionalLibrariePaths.push_back(libPath.GetAsString());
+        });
+    }
+
+    if (moduleField.HasField(MODULE_DEFINITIONS_FIELD))
+    {
+        moduleField.GetField(MODULE_DEFINITIONS_FIELD).GetAsTable().Each([&result, &moduleName](const std::string&, ConfigField& def){
+            if (def.GetType() == ConfigFieldType::STRING)
+                result.definitions[def.GetAsString()] = def.GetAsString();
+            else if (def.GetType() == ConfigFieldType::FLOAT)
+                result.definitions[def.GetAsString()] = std::to_string(def.GetAsFloat());
+            else if (def.GetType() == ConfigFieldType::INT)
+                result.definitions[def.GetAsString()] = std::to_string(def.GetAsInt());
+            else if (def.GetType() == ConfigFieldType::BOOL)
+                result.definitions[def.GetAsString()] = def.GetAsBool() ? "true" : "false";
+            else
+                throw BuildException("Invalid definition type for module : " + moduleName);
+
+        });
+
+    }
+
+    if (moduleField.HasField(MODULE_UNDEFINITIONS_FIELD))
+    {
+        moduleField.GetField(MODULE_UNDEFINITIONS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& undef){
+            result.unDefinitions.push_back(undef.GetAsString());
+        });
+    }
 
     return result;
 }
