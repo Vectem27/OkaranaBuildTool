@@ -90,14 +90,9 @@ void App::Build(const AppBuildData& buildData)
         unitToCompile.insert(depName);
     }
 
-    // Compilation
 
     AppUnitCompiler comp(buildConfigManager, *modCompiler, moduleManager, unitManager,*linker);
-
-    for (const auto& subUnitName : unitToCompile)
-        comp.CompileUnit(subUnitName);
-
-    comp.CompileUnit(buildData.unitName);
+    
 
     std::vector<fs::path> unitSharedLibToCopy;
     for (const auto& [depName, depRules] : unitManager.GetAllUnitRules())
@@ -117,10 +112,19 @@ void App::Build(const AppBuildData& buildData)
         }
     }
 
+
+    // Compilation
+
     const fs::path& buildOutput = comp.GetUnitBuildOutput(buildConfigManager, unitManager, mainUnitRules.name, "TestTarget", "Linux");
     for (const auto& dir : unitSharedLibToCopy)
     {
         fs::path dest = buildOutput / dir.filename();
         fs::copy_file(dir, dest, fs::copy_options::overwrite_existing);
     }
+
+
+    for (const auto& subUnitName : unitToCompile)
+        comp.CompileUnit(subUnitName);
+
+    comp.CompileUnit(buildData.unitName);
 }

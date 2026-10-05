@@ -98,8 +98,10 @@ function GetCompilationCmd(Lang, Standard)
     return "clang "
 end
 
-function CreateCompilationOptimisationOptions(bDebug, OptiLvl, FloatModel)
+function CreateCompilationOptimisationOptions(bDebug, OptiLvl, FloatModel, bShared)
     local Opt = bDebug and "-g " or ""
+
+    Opt = Opt .. (bShared and "-fPIC " or "")
 
     if FloatModel == "Fast" then
         Opt = Opt .. "-ffast-math "   
@@ -125,7 +127,7 @@ end
 function CreateCompileCmd(Inputs)
     local Command = GetCompilationCmd(Inputs.Language, Inputs.Standard) 
         .. CreateTargetOption(Inputs.Architecture) 
-        .. CreateCompilationOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.FloatingPoint)
+        .. CreateCompilationOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.FloatingPoint, Inputs.Shared)
 
     Command = Command .. (Inputs.Shared and "-fPIC " or "")
 
@@ -185,8 +187,12 @@ function CreateLinkCmd(Inputs)
     local Command = "clang++ -fuse-ld=lld "
             .. CreateTargetOption(Inputs.Architecture)  
             .. CreateLinkOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.LinkType)
+
+    Command = Command .. "-Wl,-rpath,'$ORIGIN' "
+
+
     for _, value in ipairs(Inputs.RunPaths) do
-        Command = Command .. "-Wl,-rpath,'$ORIGIN/'" .. value .. " "
+        Command = Command .. "-Wl,-rpath,'$ORIGIN'/" .. value .. " "
     end
     for _, value in ipairs(Inputs.Objects) do
         Command = Command .. '"' .. value .. '" '
@@ -196,7 +202,9 @@ function CreateLinkCmd(Inputs)
         Command = Command .. '-L"' .. value .. '" '
     end
 
+    Command = Command .. "-Wl,--whole-archive "
     for _, value in ipairs(Inputs.Libs) do
+
         if type(value) == "string" then
             Command = Command .. '-l' .. value .. ' '
         elseif type(value) == "table" then
@@ -207,6 +215,12 @@ function CreateLinkCmd(Inputs)
             Command = Command .. "-Wl,--end-group "
         end
     end
+    Command = Command .. "-Wl,--no-whole-archive "
+
+    for _, value in ipairs(Inputs.SharedLibs) do
+        Command = Command .. '-l' .. value .. ' '
+    end
+
     if (Inputs.LinkType == "Shared") then
         return Command .. "-o " .. Inputs.OutputDir .. "/" .. "lib" .. Inputs.OutputName .. ".so"
     end

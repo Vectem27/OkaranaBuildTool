@@ -69,6 +69,13 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
     }
     input["Libs"] = libs;
 
+    sol::table sharedLibs = lua.create_table();
+    for(const auto& lib : info.sharedLibs)
+        sharedLibs.add(lib);
+    input["SharedLibs"] = sharedLibs;
+
+    
+
 
     sol::protected_function_result result = GetLinkCmd(input);
 

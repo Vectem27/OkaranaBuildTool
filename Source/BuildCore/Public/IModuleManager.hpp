@@ -23,6 +23,7 @@ namespace OBT
 
         std::vector<std::filesystem::path> additionalLibrariePaths;
         std::vector<std::string> librariesToLink;
+        std::vector<std::string> sharedLibrariesToLink;
 
         std::vector<std::string> unDefinitions;
         std::unordered_map<std::string, std::string> definitions;

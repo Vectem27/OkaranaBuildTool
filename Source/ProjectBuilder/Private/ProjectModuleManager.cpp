@@ -84,6 +84,7 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     const std::string MODULE_PRIVATE_DEP_FIELD = "PrivateDependencies";
     const std::string MODULE_CODE_DIR_FIELD = "CodeDirectory";
     const std::string MODULE_LIBRARIES_FIELD = "Libraries";
+    const std::string MODULE_SHARED_LIBRARIES_FIELD = "SharedLibraries";
     const std::string MODULE_LIBRARIES_PATH_FIELD = "LibraryPaths";
     const std::string MODULE_DEFINITIONS_FIELD = "Definitions";
     const std::string MODULE_UNDEFINITIONS_FIELD = "Undefinitions";
@@ -169,6 +170,13 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
         });
     }
 
+    if (moduleField.HasField(MODULE_SHARED_LIBRARIES_FIELD))
+    {
+        moduleField.GetField(MODULE_SHARED_LIBRARIES_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& lib){
+            result.sharedLibrariesToLink.push_back(lib.GetAsString());
+        });
+    }
+
     if (moduleField.HasField(MODULE_LIBRARIES_PATH_FIELD))
     {
         moduleField.GetField(MODULE_LIBRARIES_PATH_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& libPath){
@@ -178,15 +186,15 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
 
     if (moduleField.HasField(MODULE_DEFINITIONS_FIELD))
     {
-        moduleField.GetField(MODULE_DEFINITIONS_FIELD).GetAsTable().Each([&result, &moduleName](const std::string&, ConfigField& def){
+        moduleField.GetField(MODULE_DEFINITIONS_FIELD).GetAsTable().Each([&result, &moduleName](const std::string& name, ConfigField& def){
             if (def.GetType() == ConfigFieldType::STRING)
-                result.definitions[def.GetAsString()] = def.GetAsString();
+                result.definitions[name] = def.GetAsString();
             else if (def.GetType() == ConfigFieldType::FLOAT)
-                result.definitions[def.GetAsString()] = std::to_string(def.GetAsFloat());
+                result.definitions[name] = std::to_string(def.GetAsFloat());
             else if (def.GetType() == ConfigFieldType::INT)
-                result.definitions[def.GetAsString()] = std::to_string(def.GetAsInt());
+                result.definitions[name] = std::to_string(def.GetAsInt());
             else if (def.GetType() == ConfigFieldType::BOOL)
-                result.definitions[def.GetAsString()] = def.GetAsBool() ? "true" : "false";
+                result.definitions[name] = def.GetAsBool() ? "true" : "false";
             else
                 throw BuildException("Invalid definition type for module : " + moduleName);
 

@@ -7,7 +7,6 @@
 #include "IConfigReaderFactory.hpp"
 #include "IUnitManager.hpp"
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <unordered_map>
 
@@ -53,6 +52,14 @@ void ProjectUnitsManager::AddDependencyUnit(const ManagerUnitInfo& unitConfig)
 {
     UnitRules rules = ProcessUnit(unitConfig);
     unitsRules[unitConfig.unitName] = rules;
+    
+    cachedMainUnitRules.dependencyUnits[unitConfig.unitName] = SubUnitsData{
+        .unitName = unitConfig.unitName,
+        .unitType = unitConfig.unitType,
+        .bCompile = false
+    };
+
+    unitsRules[cachedMainUnitRules.name] = cachedMainUnitRules;
 }
 
 UnitRules ProjectUnitsManager::GetMainUnitRules() const
