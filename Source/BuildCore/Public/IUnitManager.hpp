@@ -45,5 +45,8 @@ namespace OBT
          * @return UnitRules 
          */
         virtual UnitRules GetUnitRules(const std::string& unitName) const = 0;
+
+        virtual std::unordered_map<std::string, UnitRules> GetAllUnitRules() const = 0;
+
     };
 }

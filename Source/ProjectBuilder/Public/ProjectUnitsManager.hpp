@@ -46,6 +46,7 @@ namespace OBT
 
         virtual UnitRules GetMainUnitRules() const override;
         virtual UnitRules GetUnitRules(const std::string& unitName) const override;
+        virtual std::unordered_map<std::string, UnitRules> GetAllUnitRules() const override { return unitsRules; }
 
         virtual bool Process();
     protected:

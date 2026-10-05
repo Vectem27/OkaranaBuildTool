@@ -98,4 +98,26 @@ void App::Build(const AppBuildData& buildData)
         comp.CompileUnit(subUnitName);
 
     comp.CompileUnit(buildData.unitName);
+
+    std::vector<fs::path> unitSharedLibToCopy;
+    for (const auto& [depName, depRules] : unitManager.GetAllUnitRules())
+    {
+        auto config = buildConfigManager.GetUnitConfig(depRules.unitType);
+        if (config.buildType != OBT::UnitBuildType::SHARED)
+            continue;
+
+        const fs::path& buildOutput = comp.GetUnitBuildOutput(buildConfigManager, unitManager, depName, "TestTarget", "Linux");
+        for(const auto& dir : fs::directory_iterator(buildOutput))
+        {
+            if (dir.is_regular_file() && dir.path().extension() == ".so" || dir.path().extension() == ".dll" || dir.path().extension() == ".dylib")
+                unitSharedLibToCopy.push_back(dir.path());
+        }
+    }
+
+    const fs::path& buildOutput = comp.GetUnitBuildOutput(buildConfigManager, unitManager, mainUnitRules.name, "TestTarget", "Linux");
+    for (const auto& dir : unitSharedLibToCopy)
+    {
+        fs::path dest = buildOutput / dir.filename();
+        fs::copy_file(dir, dest, fs::copy_options::overwrite_existing);
+    }
 }

@@ -32,7 +32,7 @@ AppUnitCompiler::AppUnitCompiler(
 
 }
 
-std::filesystem::path GetUnitBuildOutput(const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, const std::string& targetName, const std::string& osTarget)
+std::filesystem::path AppUnitCompiler::GetUnitBuildOutput(const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, const std::string& targetName, const std::string& osTarget)
 {
     auto unitRules = unitManager.GetUnitRules(unitName);
     auto unitConfig = configManager.GetUnitConfig(unitRules.unitType);
