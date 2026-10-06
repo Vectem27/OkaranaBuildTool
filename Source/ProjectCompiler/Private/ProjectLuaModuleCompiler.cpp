@@ -14,6 +14,8 @@
 
 #include <future>
 
+#include "ProjectLuaCompilationOptimizer.hpp"
+
 using namespace OBT;
 
 void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) const
@@ -25,12 +27,14 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         sol::lib::base,
         sol::lib::table,
         sol::lib::string,
-        sol::lib::math
+        sol::lib::math,
+        sol::lib::io
     );
 
     lua.safe_script_file(GetToolchainPath() / "example-linux-clang.lua");
     sol::protected_function GetCompileCmd = lua["CreateCompileCmd"];
     sol::protected_function GetArchiveCmd = lua["CreateArchiveCmd"];
+    sol::protected_function GetDependencies = lua["GetFileDependencies"];
 
     sol::table input = lua.create_table();
     input["Architecture"] = info.target.cpuArchitecture;
@@ -68,6 +72,9 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
     std::vector<std::future<int>> futuresCompilations;
 
+    ProjectLuaCompilationOptimizer compOptimizer;
+
+
     for (const auto& fileInfo : info.filesToCompile)
     {
         input["Language"] = fileInfo.language;
@@ -90,11 +97,35 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         std::string cmd = result;
         std::cout << "    Command : " << cmd << std::endl;
 
+        FileOptInfo fileOptInfo{
+            .inFile = fileInfo.inputFilePath,
+            .outFile = fileInfo.outputFilePath,
+            .compileOptions = cmd
+        };
+
+        if(compOptimizer.IsFileUpToDate(fileOptInfo))
+        {
+            std::cout << "Skipping compilation for " << fileInfo.inputFilePath << std::endl;
+            continue;
+        }
+
         futuresCompilations.emplace_back(std::async(
             std::launch::async,
-            [cmd]()
+            [cmd, fileOptInfoConst = fileOptInfo, &GetDependencies, &compOptimizer, &fileInfo]()
             {
-                return Process::Execute(cmd);
+                auto fileOptInfo = fileOptInfoConst;
+                auto execRes = Process::Execute(cmd);
+                sol::protected_function_result result = GetDependencies(fileInfo.outputFilePath.string());
+                if (!result.valid())
+                    return execRes;
+
+                sol::table deps = result;
+                for (std::size_t i= 1; i <= deps.size(); ++i)
+                    fileOptInfo.dependencies.emplace_back(deps[i].get<std::string>());
+
+                compOptimizer.UpdateFile(fileOptInfo);
+
+                return execRes;
             }));
     } 
 

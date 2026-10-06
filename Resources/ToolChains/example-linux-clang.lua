@@ -130,6 +130,7 @@ function CreateCompileCmd(Inputs)
         .. CreateCompilationOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.FloatingPoint, Inputs.Shared)
 
     Command = Command .. (Inputs.Shared and "-fPIC " or "")
+    Command = Command .. "-MMD -MF " .. Inputs.OutFile .. ".dep "
 
     for index, value in pairs(Inputs.Definitions) do
         Command = Command .. '-D"' .. index .. '"="' .. value .. '" '
@@ -145,6 +146,26 @@ function CreateCompileCmd(Inputs)
 
     Command = Command .. "-c " .. Inputs.InFile .. " -o " .. Inputs.OutFile
     return Command
+end
+
+function GetFileDependencies(FileName)
+    local file = assert(io.open(FileName .. ".dep", "r"))
+    local content = file:read("*a")
+    file:close()
+    content = content:gsub("\\%s*\n", "")
+
+    local deps = {}
+    local dep_part = content:match(":%s*(.*)")
+
+    if not dep_part then
+        return deps;
+    end
+
+    for dep in dep_part:gmatch("%S+") do
+        table.insert(deps, dep)
+    end
+
+    return deps
 end
 
 --[[
