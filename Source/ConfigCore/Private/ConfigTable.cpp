@@ -67,7 +67,7 @@ ConfigField& ConfigTable::GetField(const std::string& fieldName)
     if (it != fields.end())
         return *it->second;
     else
-        throw OBT::CoreException("Field not found");
+        throw OBT::CoreException("Field not found" + fieldName);
 }
 
 
