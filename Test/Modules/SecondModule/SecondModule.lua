@@ -6,4 +6,8 @@ SecondModuleRules = {
     PrivateDependencies = {};
 
     CodeDirectory = "Source";
+
+    Definitions = {
+        TEST_DEF = '"String"'
+    }
 }

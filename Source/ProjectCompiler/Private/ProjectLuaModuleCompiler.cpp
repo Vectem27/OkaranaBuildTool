@@ -9,6 +9,7 @@
 #include <sol/table.hpp>
 
 #include "CompilationException.hpp"
+#include "CompilationTypes.hpp"
 #include "FileHelper.hpp"
 #include "Process.hpp"
 
@@ -74,6 +75,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
     ProjectLuaCompilationOptimizer compOptimizer;
 
+    std::vector<std::pair<FileCompilationInfo, FileOptInfo>> filesToUpdate;
 
     for (const auto& fileInfo : info.filesToCompile)
     {
@@ -103,6 +105,8 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
             .compileOptions = cmd
         };
 
+        filesToUpdate.push_back(std::make_pair(fileInfo, fileOptInfo));
+
         if(compOptimizer.IsFileUpToDate(fileOptInfo))
         {
             std::cout << "Skipping compilation for " << fileInfo.inputFilePath << std::endl;
@@ -111,21 +115,9 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
         futuresCompilations.emplace_back(std::async(
             std::launch::async,
-            [cmd, fileOptInfoConst = fileOptInfo, &GetDependencies, &compOptimizer, &fileInfo]()
+            [cmd]()
             {
-                auto fileOptInfo = fileOptInfoConst;
-                auto execRes = Process::Execute(cmd);
-                sol::protected_function_result result = GetDependencies(fileInfo.outputFilePath.string());
-                if (!result.valid())
-                    return execRes;
-
-                sol::table deps = result;
-                for (std::size_t i= 1; i <= deps.size(); ++i)
-                    fileOptInfo.dependencies.emplace_back(deps[i].get<std::string>());
-
-                compOptimizer.UpdateFile(fileOptInfo);
-
-                return execRes;
+                return Process::Execute(cmd);
             }));
     } 
 
@@ -136,6 +128,19 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         int result = future.get();
         if (result != EXIT_SUCCESS)
             bCanArchive = false;
+    }
+
+    for (auto& [fileInfo, fileOptInfo] : filesToUpdate)
+    {
+        sol::protected_function_result result = GetDependencies(fileInfo.outputFilePath.string());
+        if (!result.valid())
+            continue;
+            
+        sol::table deps = result;
+        for (std::size_t i= 1; i <= deps.size(); ++i)
+            fileOptInfo.dependencies.emplace_back(deps[i].get<std::string>());
+
+        compOptimizer.UpdateFile(fileOptInfo);
     }
 
     if (!bCanArchive)

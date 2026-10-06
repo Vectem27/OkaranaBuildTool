@@ -133,7 +133,7 @@ function CreateCompileCmd(Inputs)
     Command = Command .. "-MMD -MF " .. Inputs.OutFile .. ".dep "
 
     for index, value in pairs(Inputs.Definitions) do
-        Command = Command .. '-D"' .. index .. '"="' .. value .. '" '
+        Command = Command .. '-D"' .. index .. '"=\'' .. value .. '\' '
     end
 
     for _, value in ipairs(Inputs.Undefinitions) do

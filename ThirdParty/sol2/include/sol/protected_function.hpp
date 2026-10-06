@@ -33,7 +33,6 @@
 #include <sol/bytecode.hpp>
 #include <sol/dump_handler.hpp>
 
-#include <cstdint>
 #include <algorithm>
 
 namespace sol {

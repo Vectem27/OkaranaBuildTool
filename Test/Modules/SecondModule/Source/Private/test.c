@@ -6,7 +6,7 @@ const char* TestFunction(int x)
 {   
     char *str = (char*)malloc(50 * sizeof(char));
 
-    sprintf(str, "Test function number : %d", x);
+    sprintf(str, "Test function number : %d + %s", x, TEST_DEF);
 
     return str;
 }
