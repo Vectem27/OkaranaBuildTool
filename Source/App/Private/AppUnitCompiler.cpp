@@ -27,13 +27,6 @@ AppUnitCompiler::AppUnitCompiler(
 
 }
 
-//std::filesystem::path AppUnitCompiler::GetUnitBuildOutput(const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, const std::string& targetName, const std::string& osTarget)
-//{
-//    auto unitRules = unitManager.GetUnitRules(unitName);
-//    auto unitConfig = configManager.GetUnitConfig(unitRules.unitType);
-//    return unitRules.unitRootPath / unitConfig.GetRealBuildDir(targetName) / osTarget;
-//}
-
 void AppUnitCompiler::CompileUnit(const std::string& unitName)
 {
     const fs::path MOD_REL_OUT_PATH = "ModuleLibs";
@@ -49,7 +42,7 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
         fs::create_directories(moduleBuildOutputDir);
 
     for(const auto& [modName, _] : unitRules.modules)
-        CompileModule(modCompiler, modManager, unitRules.target, moduleBuildOutputDir, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);  
+        CompileModule(modCompiler, modManager, unitRules.target, moduleBuildOutputDir, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);
     
     if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
     {
@@ -116,13 +109,6 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
         else
             linkInfo.additionalInformation.emplace_back(name, value);
     }
-
-    /*for (auto& grp : unitDependencyScheduler.Schedule())
-        linkInfo.libGroups.emplace_back(std::move(grp));
-
-    for (const auto& unit : addedUnits) // Shared unit modules
-        linkInfo.additionalLibraryDirs.push_back(GetUnitBuildOutput(configManager, unitManager, unit, "TestTarget", "Linux"));
-    */
 
     linker.LinkUnit(linkInfo);
 

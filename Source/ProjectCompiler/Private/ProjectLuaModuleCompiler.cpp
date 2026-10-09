@@ -76,14 +76,13 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
     ProjectLuaCompilationOptimizer compOptimizer;
 
-    std::vector<std::pair<FileCompilationInfo, FileOptInfo>> filesToUpdate;
+    std::vector<std::tuple<FileCompilationInfo, FileOptInfo, bool>> filesToUpdate;
 
     for (const auto& fileInfo : info.filesToCompile)
     {
         input["Language"] = fileInfo.language;
         input["InFile"] = fileInfo.inputFilePath.string();
         input["OutFile"] = fileInfo.outputFilePath.string();
-        objects.add(fileInfo.outputFilePath.string());
 
         if(!std::filesystem::exists(fileInfo.outputFilePath.parent_path()))
             std::filesystem::create_directories(fileInfo.outputFilePath.parent_path());
@@ -106,14 +105,18 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
             .compileOptions = cmd
         };
 
-        filesToUpdate.push_back(std::make_pair(fileInfo, fileOptInfo));
 
         if(compOptimizer.IsFileUpToDate(fileOptInfo))
         {
             std::cout << "Skipping compilation for " << fileInfo.inputFilePath << std::endl;
+            filesToUpdate.push_back(std::make_tuple(fileInfo, fileOptInfo, false));
             continue;
         }
 
+        filesToUpdate.push_back(std::make_tuple(fileInfo, fileOptInfo, true));
+
+        objects.add(fileInfo.outputFilePath.string());
+        
         futuresCompilations.emplace_back(std::async(
             std::launch::async,
             [cmd]()
@@ -131,7 +134,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
             bCanArchive = false;
     }
 
-    for (auto& [fileInfo, fileOptInfo] : filesToUpdate)
+    for (auto& [fileInfo, fileOptInfo, bHasChanged] : filesToUpdate)
     {
         sol::protected_function_result result = GetDependencies(fileInfo.outputFilePath.string());
         if (!result.valid())
@@ -141,7 +144,9 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         for (std::size_t i= 1; i <= deps.size(); ++i)
             fileOptInfo.dependencies.emplace_back(deps[i].get<std::string>());
 
-        compOptimizer.UpdateFile(fileOptInfo);
+        if(bHasChanged)
+            compOptimizer.UpdateFile(fileOptInfo);
+        
         if (!this->commandManager)
             continue;
 
@@ -149,6 +154,9 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
             std::filesystem::absolute("."), fileInfo.inputFilePath, fileOptInfo.compileOptions
         });
     }
+
+    if (objects.empty())
+        return;
 
     if (!bCanArchive)
         throw CompilationException("Failed to compile module : " + info.moduleName);
