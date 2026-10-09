@@ -1,0 +1,46 @@
+#include "LuaConfigReader.hpp"
+#include "CoreException.hpp"
+
+
+using namespace OBT;
+
+LuaConfigReader::LuaConfigReader()
+{
+    sol::state* luaState = new sol::state();
+    lua = luaState;
+    lua->open_libraries(
+        sol::lib::base, sol::lib::table, sol::lib::math, sol::lib::string, 
+        sol::lib::coroutine, sol::lib::io, sol::lib::os, sol::lib::debug
+    );
+}
+
+LuaConfigReader::~LuaConfigReader()
+{
+    delete lua;
+}
+
+void LuaConfigReader::Read(std::filesystem::path filePath)
+{
+    if (!std::filesystem::exists(filePath))
+        throw BadFileException("File not found: " + filePath.string());
+
+    if (!std::filesystem::is_regular_file(filePath))
+        throw BadFileException("File is not a regular file: " + filePath.string());
+
+    lua->safe_script_file(filePath.string());
+}
+
+ConfigField& LuaConfigReader::GetField(const std::string& fieldName)
+{
+    auto it = fields.find(fieldName);
+    if (it == fields.end())
+        return SetField(fieldName, BuildField(fieldName, *lua));
+    
+    return fields.at(fieldName);
+}
+
+ConfigField& LuaConfigReader::SetField(const std::string& fieldName, const ConfigField& field)
+{
+    auto [it, inserted] = fields.insert_or_assign(fieldName, field);
+    return it->second;
+}

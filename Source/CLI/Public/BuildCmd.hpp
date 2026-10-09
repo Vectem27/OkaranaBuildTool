@@ -1,0 +1,39 @@
+#pragma once
+
+#include "CLI/CLI11.hpp"
+#include <filesystem>
+#include <string>
+#include <tuple>
+#include <vector>
+#include <functional>
+
+struct DependencyDefinition
+{
+    std::filesystem::path rootPath;
+    std::string unitName;
+    std::string unitType;
+    std::string target;
+};
+
+class BuildCmd
+{
+public:
+    BuildCmd(CLI::App* app);
+
+    std::vector<DependencyDefinition> getDependencies() const;
+    std::filesystem::path getRootPath() const;
+    std::string getUnitName() const;
+    std::filesystem::path getConfigFilePath() const;
+    std::string getTarget() const;
+    std::string getUnitType() const;
+
+    BuildCmd& onBuild(std::function<void(const BuildCmd&)> callback);
+private:
+    std::vector<std::tuple<std::filesystem::path, std::string, std::string, std::string>> dependencies;
+    std::filesystem::path rootPath;
+    std::string relativeUnitName;
+    std::string target;
+    std::string unitType;
+    std::filesystem::path configFile;
+    std::function<void(const BuildCmd&)> callback;
+};

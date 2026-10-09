@@ -1,0 +1,23 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug OkaranaBuildTool",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/bin/OkaranaBuildTool",
+            "cwd": "${workspaceFolder}",
+            "args": [
+                "build",
+                "Test",
+                "Test",
+                "Project",
+                "TestTarget",
+                "-c",
+                "Test/BuildConfig.lua"
+            ],
+            "console": "integratedTerminal",
+        }
+    ]
+    
+}

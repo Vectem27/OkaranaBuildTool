@@ -1,4 +1,16 @@
-add_subdirectory("Core")
+# Core
+add_subdirectory(Core)
+add_subdirectory(ConfigCore)
+add_subdirectory(BuildCore)
+add_subdirectory(CompilerCore)
 
-# Main
-add_subdirectory("CLI")
+# Implementations
+add_subdirectory(LuaConfig)
+add_subdirectory(ProjectBuilder)
+add_subdirectory(ProjectCompiler)
+
+# App
+add_subdirectory(App)
+
+# Executables
+add_subdirectory(CLI)

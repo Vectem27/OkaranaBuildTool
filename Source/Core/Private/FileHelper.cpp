@@ -1,0 +1,67 @@
+#include "FileHelper.hpp"
+#include "CoreException.hpp"
+
+#include <filesystem>
+#include <stdexcept>
+
+
+#if defined(_WIN32)
+    #include <windows.h>
+#elif defined(__linux__)
+    #include <unistd.h>
+    #include <limits.h>
+#endif
+
+#define fs std::filesystem
+
+fs::path OBT::GetExecutableRootPath()
+{
+#if defined(_WIN32)
+    char buffer[MAX_PATH];
+    GetModuleFileNameA(nullptr, buffer, MAX_PATH);
+    return fs::path(buffer).parent_path();
+
+#elif defined(__linux__)
+    char buffer[PATH_MAX];
+    ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer));
+
+    if (len == -1)
+        throw CoreException("Unable to get executable path");
+
+    return fs::path(std::string(buffer, len)).parent_path();
+#endif
+}
+
+fs::path OBT::GetResourcesPath()
+{
+    return GetExecutableRootPath() / "Resources";
+}
+
+fs::path OBT::GetScriptsPath()
+{
+    return GetResourcesPath() / "Scripts";
+}
+
+fs::path OBT::GetToolchainPath()
+{
+    return GetResourcesPath() / "ToolChains";
+}
+
+fs::path OBT::FindRelativePath(const std::filesystem::path& root, const std::filesystem::path& relativePath)
+{
+    if (!fs::is_directory(root))
+        return {};
+
+    if (fs::exists(root / relativePath))
+        return root / relativePath;
+
+    for (const auto& entry : fs::recursive_directory_iterator(root))
+    {
+        const fs::path candidate = entry.path() / relativePath;
+
+        if (fs::exists(candidate))
+            return candidate;
+    }
+
+    return {};
+}

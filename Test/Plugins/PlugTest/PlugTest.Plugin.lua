@@ -1,0 +1,5 @@
+PlugTestUnitRules = {
+    Modules = {
+        TestPlugModule = {}
+    }
+}

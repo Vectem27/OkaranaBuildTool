@@ -30,41 +30,13 @@ else()
     target_compile_definitions(OkaranaBuildTool PRIVATE ARCH_32)
 endif()
 
-# Scripts
-set(SCRIPT_DIR ${CMAKE_SOURCE_DIR}/Scripts)
-if (EXISTS ${SCRIPT_DIR})
-    file(COPY ${SCRIPT_DIR}
+set(RESSOURCES_DIR ${CMAKE_SOURCE_DIR}/Resources)
+if (EXISTS ${RESSOURCES_DIR})
+    file(COPY ${RESSOURCES_DIR}
         DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
 endif()
 
-
-# Lua
-
 set(LIBS_DIR ${CMAKE_SOURCE_DIR}/ThirdParty)
-set(LUA_DIR ${LIBS_DIR}/lua-5.4.8)
-
-if(WIN32)
-    set(LUA_LIB ${LUA_DIR}/lib/Debug/lua.lib)
-    if(NOT EXISTS ${LUA_LIB})
-        message(FATAL_ERROR "Lua library not found: ${LUA_LIB}")
-    endif()
-else()
-    set(LUA_LIB ${LUA_DIR}/lib/liblua.a)
-    if(NOT EXISTS ${LUA_LIB})
-        message(FATAL_ERROR "Lua library not found: ${LUA_LIB}")
-    endif()
-endif()
-
-target_link_libraries(OkaranaBuildTool PRIVATE ${LUA_LIB})
-target_include_directories(OkaranaBuildTool SYSTEM PRIVATE ${LUA_DIR}/src)
-
-
-# Sol2 (Include only)
-
-set(SOL2_DIR ${LIBS_DIR}/sol2/)
-set(SOL2_INC_DIR ${SOL2_DIR}/include)
-target_include_directories(OkaranaBuildTool SYSTEM PRIVATE ${SOL2_INC_DIR})
-
 
 # Cli11 (Include only)
 

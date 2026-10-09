@@ -1,0 +1,149 @@
+#include "App.hpp"
+
+#include <filesystem>
+#include <iostream>
+#include <memory>
+#include <ostream>
+#include <stdexcept>
+#include <unordered_set>
+#include <vector>
+
+#include "AppUnitCompiler.hpp"
+#include "CompileCommandManager.hpp"
+#include "IBuildConfigManager.hpp"
+#include "LuaConfigReaderFactory.hpp"
+#include "ProjectBuildConfigManager.hpp"
+#include "ProjectLuaModuleCompiler.hpp"
+#include "ProjectLuaUnitLinker.hpp"
+#include "ProjectUnitsManager.hpp"
+#include "ProjectModuleManager.hpp"
+
+#define fs std::filesystem
+
+
+void App::Build(const AppBuildData& buildData)
+{    
+    std::cout << "=====================================================\n\n" << std::flush;
+
+    std::cout << "Build Start\n";
+
+    std::cout << "Config file path: " << buildData.configFile << '\n';
+    std::cout << "Projet root: " << buildData.rootPath << '\n';
+    std::cout << "Unit name: " << buildData.unitName << '\n';
+    std::cout << "Target: " << buildData.target << '\n';
+
+    std::cout << "Dependancies : \n";
+    for (const auto& [root, unit, unitType,target] : buildData.dependencies)
+        std::cout << "Dependancy{Root: " << root << ", UnitName: " << unit << ", UnitType: " << unitType << ", Target: " << target << "}\n";
+
+    std::cout << "\n=====================================================\n\n" << std::flush;
+
+    std::unique_ptr<OBT::IConfigReaderFactory> luaConfigReaderFactory = std::make_unique<OBT::LuaConfigReaderFactory>();
+
+    OBT::ProjectBuildConfigManager buildConfigManager(*luaConfigReaderFactory, buildData.configFile);
+
+    std::optional<OBT::TargetConfig> targetConfig = buildConfigManager.GetUnitConfig(buildData.unitType).targetConfig;
+    if (!targetConfig.has_value())
+        throw std::runtime_error("Target config doesn't exist for : " + buildData.unitType);
+
+    fs::path targetFile = targetConfig.value().GetRealTargetRulesFilePath(buildData.target);
+
+
+
+    OBT::ManagerUnitInfo mainUnitInfo{
+        .unitName = buildData.unitName,
+        .unitType = buildData.unitType,
+        .targetFilePath = buildData.rootPath / targetFile,
+        .targetName = buildData.target,
+        .unitRootPath = buildData.rootPath,
+        .systemTarget = "Linux", // TODO: Define target triple dynamically + by the command
+        .cpuArchitectureTarget = "X86_64",
+        .environmentTarget = ""
+    };
+    OBT::ProjectUnitsManager unitManager(buildData.configFile, buildConfigManager, *luaConfigReaderFactory, mainUnitInfo);
+
+    for(const auto& depData : buildData.dependencies)
+    {
+        OBT::TargetConfig targetConfig = buildConfigManager.GetUnitConfig(depData.unitType).targetConfig.value();
+        fs::path targetFile = targetConfig.GetRealTargetRulesFilePath(depData.target);
+
+        OBT::ManagerUnitInfo depUnitInfo{
+            .unitName = depData.unitName,
+            .unitType = depData.unitType,
+            .targetFilePath = targetFile,
+            .targetName = depData.target,
+            .unitRootPath = depData.rootPath,
+            .systemTarget = "Linux",
+            .cpuArchitectureTarget = "X86_64",
+            .environmentTarget = ""
+        };
+        unitManager.AddDependencyUnit(depUnitInfo);
+    }   
+
+    if(!unitManager.Process())
+        throw std::runtime_error("Unknown unit manager processing error : Processing failed");
+
+    OBT::ProjectModuleManager moduleManager(mainUnitInfo.unitName, *luaConfigReaderFactory, buildConfigManager, unitManager, std::vector<fs::path>({buildData.configFile}));
+    
+    for (const auto& depData : buildData.dependencies)
+        moduleManager.AddUnitModules(depData.unitName);
+
+    auto modCompiler = std::make_unique<OBT::ProjectLuaModuleCompiler>();
+    auto linker = std::make_unique<OBT::ProjectLuaUnitLinker>();
+
+    auto mainUnitRules = unitManager.GetMainUnitRules();
+
+    std::unordered_set<std::string> unitToCompile;
+    for (const auto& [depName, depInfo] : mainUnitRules.dependencyUnits)
+    {
+        if (!depInfo.bCompile)
+            continue;
+        unitToCompile.insert(depName);
+    }
+
+
+    AppUnitCompiler comp(buildConfigManager, *modCompiler, moduleManager, unitManager,*linker);
+    
+
+    std::vector<fs::path> unitSharedLibToCopy;
+    for (const auto& [depName, depRules] : unitManager.GetAllUnitRules())
+    {
+        if (depName == buildData.unitName)
+            continue;
+
+        auto config = buildConfigManager.GetUnitConfig(depRules.unitType);
+        if (config.buildType != OBT::UnitBuildType::SHARED)
+            continue;
+
+        const fs::path& buildOutput = unitManager.GetUnitRules(depName).GetBuildDirectory();
+        if (!fs::is_directory(buildOutput))
+            continue;
+        
+        for(const auto& dir : fs::directory_iterator(buildOutput))
+        {
+            if (dir.is_regular_file() && dir.path().extension() == ".so" || dir.path().extension() == ".dll" || dir.path().extension() == ".dylib")
+                unitSharedLibToCopy.push_back(dir.path());
+        }
+    }
+
+
+    // Compilation
+
+    const fs::path& buildOutput = unitManager.GetMainUnitRules().GetBuildDirectory();
+    for (const auto& dir : unitSharedLibToCopy)
+    {
+        fs::path dest = buildOutput / dir.filename();
+        fs::copy_file(dir, dest, fs::copy_options::overwrite_existing);
+    }
+
+    OBT::CompileCommandManager compileCommandManager(buildOutput / "compile_commands.json");
+
+    modCompiler->SetCompileCommandManager(&compileCommandManager);
+
+    for (const auto& subUnitName : unitToCompile)
+        comp.CompileUnit(subUnitName);
+
+    comp.CompileUnit(buildData.unitName);
+
+    compileCommandManager.Save();
+}
