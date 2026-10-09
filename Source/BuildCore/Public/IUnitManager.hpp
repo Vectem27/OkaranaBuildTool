@@ -41,9 +41,9 @@ namespace OBT
 
         TargetInfo target;
 
-        std::filesystem::path GetRelativeBuildDir() const 
+        std::filesystem::path GetBuildDirectory() const 
         {
-            return std::filesystem::path("Build") / target.targetName / target.system / (target.cpuArchitecture + (!target.environment.empty() ? "-" + target.environment : ""));
+            return unitRootPath / "Build" / target.targetName / target.system / (target.cpuArchitecture + (!target.environment.empty() ? "-" + target.environment : ""));
         }
         std::string parentUnitName; // Optional, used for sub-units to reference their parent unit 
     };

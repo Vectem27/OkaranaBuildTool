@@ -58,7 +58,7 @@ void App::Build(const AppBuildData& buildData)
         .unitRootPath = buildData.rootPath,
         .systemTarget = "Linux",
         .cpuArchitectureTarget = "X86_64",
-        .environmentTarget = "GNU"
+        .environmentTarget = ""
     };
     OBT::ProjectUnitsManager unitManager(buildData.configFile, buildConfigManager, *luaConfigReaderFactory, mainUnitInfo);
 
@@ -75,7 +75,7 @@ void App::Build(const AppBuildData& buildData)
             .unitRootPath = depData.rootPath,
             .systemTarget = "Linux",
             .cpuArchitectureTarget = "X86_64",
-            .environmentTarget = "GNU"
+            .environmentTarget = ""
         };
         unitManager.AddDependencyUnit(depUnitInfo);
     }   
@@ -115,7 +115,7 @@ void App::Build(const AppBuildData& buildData)
         if (config.buildType != OBT::UnitBuildType::SHARED)
             continue;
 
-        const fs::path& buildOutput = unitManager.GetUnitRules(depName).GetRelativeBuildDir();
+        const fs::path& buildOutput = unitManager.GetUnitRules(depName).GetBuildDirectory();
         for(const auto& dir : fs::directory_iterator(buildOutput))
         {
             if (dir.is_regular_file() && dir.path().extension() == ".so" || dir.path().extension() == ".dll" || dir.path().extension() == ".dylib")
@@ -126,7 +126,7 @@ void App::Build(const AppBuildData& buildData)
 
     // Compilation
 
-    const fs::path& buildOutput = unitManager.GetMainUnitRules().GetRelativeBuildDir();
+    const fs::path& buildOutput = unitManager.GetMainUnitRules().GetBuildDirectory();
     for (const auto& dir : unitSharedLibToCopy)
     {
         fs::path dest = buildOutput / dir.filename();
