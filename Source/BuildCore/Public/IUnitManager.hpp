@@ -19,6 +19,16 @@ namespace OBT
         std::string moduleName;
     };
 
+    struct TargetInfo
+    {
+        std::string targetName;
+
+        std::string cpuArchitecture;
+        std::string system; 
+        std::string environment;
+
+        std::unordered_map<std::string, std::string> targetProperties;
+    };
 
     struct UnitRules
     {
@@ -28,6 +38,13 @@ namespace OBT
         std::filesystem::path unitRulesFilePath;
         std::unordered_map<std::string, UnitModuleData> modules;
         std::unordered_map<std::string, SubUnitsData> dependencyUnits;
+
+        TargetInfo target;
+
+        std::filesystem::path GetRelativeBuildDir() const 
+        {
+            return std::filesystem::path("Build") / target.targetName / target.system / (target.cpuArchitecture + (!target.environment.empty() ? "-" + target.environment : ""));
+        }
     };
 
     class IUnitManager

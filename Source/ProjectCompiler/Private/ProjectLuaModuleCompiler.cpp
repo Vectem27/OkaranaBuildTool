@@ -16,6 +16,7 @@
 #include <future>
 
 #include "ProjectLuaCompilationOptimizer.hpp"
+#include "CompileCommandManager.hpp"
 
 using namespace OBT;
 
@@ -141,6 +142,12 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
             fileOptInfo.dependencies.emplace_back(deps[i].get<std::string>());
 
         compOptimizer.UpdateFile(fileOptInfo);
+        if (!this->commandManager)
+            continue;
+
+        this->commandManager->AddCommand({
+            std::filesystem::absolute("."), fileInfo.inputFilePath, fileOptInfo.compileOptions
+        });
     }
 
     if (!bCanArchive)

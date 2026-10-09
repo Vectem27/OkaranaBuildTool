@@ -27,6 +27,8 @@ namespace OBT
 
         std::vector<std::string> unDefinitions;
         std::unordered_map<std::string, std::string> definitions;
+
+        bool bExportAll;
     };
 
     class IModuleManager

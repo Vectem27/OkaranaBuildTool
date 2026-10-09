@@ -223,20 +223,23 @@ function CreateLinkCmd(Inputs)
         Command = Command .. '-L"' .. value .. '" '
     end
 
-    Command = Command .. "-Wl,--whole-archive "
     for _, value in ipairs(Inputs.Libs) do
-
-        if type(value) == "string" then
-            Command = Command .. '-l' .. value .. ' '
-        elseif type(value) == "table" then
+        if #value > 1 then
             Command = Command .. "-Wl,--start-group "
-            for _, lib in ipairs(value) do
-                Command = Command .. '-l' .. lib .. ' '
+        end
+        for lib, libInfos in pairs(value) do
+            if libInfos.ExportAll then
+                Command = Command .. "-Wl,--whole-archive "
             end
+            Command = Command .. '-l' .. lib .. ' '
+            if libInfos.ExportAll then
+                Command = Command .. "-Wl,--no-whole-archive "
+            end
+        end
+        if #value > 1 then
             Command = Command .. "-Wl,--end-group "
         end
     end
-    Command = Command .. "-Wl,--no-whole-archive "
 
     for _, value in ipairs(Inputs.SharedLibs) do
         Command = Command .. '-l' .. value .. ' '

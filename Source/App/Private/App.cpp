@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "AppUnitCompiler.hpp"
+#include "CompileCommandManager.hpp"
 #include "IBuildConfigManager.hpp"
 #include "LuaConfigReaderFactory.hpp"
 #include "ProjectBuildConfigManager.hpp"
@@ -21,7 +22,7 @@
 
 
 void App::Build(const AppBuildData& buildData)
-{
+{    
     std::cout << "=====================================================\n\n" << std::flush;
 
     std::cout << "Build Start\n";
@@ -47,11 +48,17 @@ void App::Build(const AppBuildData& buildData)
 
     fs::path targetFile = targetConfig.value().GetRealTargetRulesFilePath(buildData.target);
 
+
+
     OBT::ManagerUnitInfo mainUnitInfo{
         .unitName = buildData.unitName,
         .unitType = buildData.unitType,
         .targetFilePath = buildData.rootPath / targetFile,
-        .unitRootPath = buildData.rootPath
+        .targetName = buildData.target,
+        .unitRootPath = buildData.rootPath,
+        .systemTarget = "Linux",
+        .cpuArchitectureTarget = "X86_64",
+        .environmentTarget = "GNU"
     };
     OBT::ProjectUnitsManager unitManager(buildData.configFile, buildConfigManager, *luaConfigReaderFactory, mainUnitInfo);
 
@@ -64,7 +71,11 @@ void App::Build(const AppBuildData& buildData)
             .unitName = depData.unitName,
             .unitType = depData.unitType,
             .targetFilePath = targetFile,
-            .unitRootPath = depData.rootPath
+            .targetName = depData.target,
+            .unitRootPath = depData.rootPath,
+            .systemTarget = "Linux",
+            .cpuArchitectureTarget = "X86_64",
+            .environmentTarget = "GNU"
         };
         unitManager.AddDependencyUnit(depUnitInfo);
     }   
@@ -104,7 +115,7 @@ void App::Build(const AppBuildData& buildData)
         if (config.buildType != OBT::UnitBuildType::SHARED)
             continue;
 
-        const fs::path& buildOutput = comp.GetUnitBuildOutput(buildConfigManager, unitManager, depName, "TestTarget", "Linux");
+        const fs::path& buildOutput = unitManager.GetUnitRules(depName).GetRelativeBuildDir();
         for(const auto& dir : fs::directory_iterator(buildOutput))
         {
             if (dir.is_regular_file() && dir.path().extension() == ".so" || dir.path().extension() == ".dll" || dir.path().extension() == ".dylib")
@@ -115,16 +126,21 @@ void App::Build(const AppBuildData& buildData)
 
     // Compilation
 
-    const fs::path& buildOutput = comp.GetUnitBuildOutput(buildConfigManager, unitManager, mainUnitRules.name, "TestTarget", "Linux");
+    const fs::path& buildOutput = unitManager.GetMainUnitRules().GetRelativeBuildDir();
     for (const auto& dir : unitSharedLibToCopy)
     {
         fs::path dest = buildOutput / dir.filename();
         fs::copy_file(dir, dest, fs::copy_options::overwrite_existing);
     }
 
+    OBT::CompileCommandManager compileCommandManager(buildOutput / "compile_commands.json");
+
+    modCompiler->SetCompileCommandManager(&compileCommandManager);
 
     for (const auto& subUnitName : unitToCompile)
         comp.CompileUnit(subUnitName);
 
     comp.CompileUnit(buildData.unitName);
+
+    compileCommandManager.Save();
 }

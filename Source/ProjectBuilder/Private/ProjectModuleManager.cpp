@@ -89,6 +89,8 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     const std::string MODULE_DEFINITIONS_FIELD = "Definitions";
     const std::string MODULE_UNDEFINITIONS_FIELD = "Undefinitions";
 
+    const std::string MODULE_EXPORT_ALL = "ExportAll";
+
     ModuleRules result;
     result.name = moduleName;
 
@@ -184,6 +186,9 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
         });
     }
 
+    if (moduleField.HasField(MODULE_EXPORT_ALL))
+        result.bExportAll = moduleField.GetField(MODULE_EXPORT_ALL).GetAsBool();
+
     if (moduleField.HasField(MODULE_DEFINITIONS_FIELD))
     {
         moduleField.GetField(MODULE_DEFINITIONS_FIELD).GetAsTable().Each([&result, &moduleName](const std::string& name, ConfigField& def){
@@ -211,3 +216,4 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
 
     return result;
 }
+

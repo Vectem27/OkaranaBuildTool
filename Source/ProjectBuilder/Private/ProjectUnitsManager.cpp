@@ -100,6 +100,26 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
     auto configReader = std::unique_ptr<IConfigReader>(configReaderFactory.CreateConfigReader());
     configReader->Read(configFilePath);
     configReader->Read(unitInfo.targetFilePath);
+
+    configReader->GetField(config.targetConfig->GetRealTargetRulesFieldName(unitInfo.targetName))
+        .GetAsTable().Each([&result, &unitName = unitInfo.unitName](const std::string& name, ConfigField& field) {
+            if (field.GetType() == ConfigFieldType::STRING)
+                result.target.targetProperties[name] = field.GetAsString();
+            else if (field.GetType() == ConfigFieldType::FLOAT)
+                result.target.targetProperties[name] = std::to_string(field.GetAsFloat());
+            else if (field.GetType() == ConfigFieldType::INT)
+                result.target.targetProperties[name] = std::to_string(field.GetAsInt());
+            else if (field.GetType() == ConfigFieldType::BOOL)
+                result.target.targetProperties[name] = field.GetAsBool() ? "true" : "false";
+            else
+                throw BuildException("Invalid target property type for unit : " + unitName);
+        });
+
+    result.target.targetName = unitInfo.targetName;
+    result.target.system = unitInfo.systemTarget;
+    result.target.cpuArchitecture = unitInfo.cpuArchitectureTarget;
+    result.target.environment = unitInfo.environmentTarget;
+
     configReader->Read(result.unitRulesFilePath);
 
     ConfigTable unitRulesField = configReader->GetField(config.GetRealUnitRulesFieldName(unitInfo.unitName)).GetAsTable();
@@ -196,4 +216,15 @@ bool ProjectUnitsManager::Process()
 {
     isInititalized = true;
     return unprocessedUnits.empty();
+}
+
+
+std::unordered_map<std::string, std::string> ProjectUnitsManager::ReadTargetProperties(const std::filesystem::path& targetFile, const std::string& targetFieldName) const
+{
+    std::unordered_map<std::string, std::string> properties;
+    
+
+    
+
+    return properties;
 }

@@ -7,6 +7,7 @@
 #include "IUnitManager.hpp"
 #include "ProjectDependencyScheduler.hpp"
 
+
 #include <filesystem>
 #include <iostream>
 #include <unordered_set>
@@ -26,12 +27,12 @@ AppUnitCompiler::AppUnitCompiler(
 
 }
 
-std::filesystem::path AppUnitCompiler::GetUnitBuildOutput(const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, const std::string& targetName, const std::string& osTarget)
-{
-    auto unitRules = unitManager.GetUnitRules(unitName);
-    auto unitConfig = configManager.GetUnitConfig(unitRules.unitType);
-    return unitRules.unitRootPath / unitConfig.GetRealBuildDir(targetName) / osTarget;
-}
+//std::filesystem::path AppUnitCompiler::GetUnitBuildOutput(const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, const std::string& targetName, const std::string& osTarget)
+//{
+//    auto unitRules = unitManager.GetUnitRules(unitName);
+//    auto unitConfig = configManager.GetUnitConfig(unitRules.unitType);
+//    return unitRules.unitRootPath / unitConfig.GetRealBuildDir(targetName) / osTarget;
+//}
 
 void AppUnitCompiler::CompileUnit(const std::string& unitName)
 {
@@ -40,14 +41,15 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
     const OBT::UnitRules unitRules = unitManager.GetUnitRules(unitName);
     const OBT::UnitConfig unitConfig = configManager.GetUnitConfig(unitRules.unitType);
 
-    const fs::path& buildOutput = GetUnitBuildOutput(configManager, unitManager, unitName, "TestTarget", "Linux");
+    const fs::path& buildOutput = unitManager.GetUnitRules(unitName).GetRelativeBuildDir();
+
 
     const fs::path moduleBuildOutputDir = buildOutput / MOD_REL_OUT_PATH;
     if(!fs::exists(moduleBuildOutputDir))
         fs::create_directories(moduleBuildOutputDir);
 
     for(const auto& [modName, _] : unitRules.modules)
-        CompileModule(modCompiler, modManager, moduleBuildOutputDir, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);  
+        CompileModule(modCompiler, modManager, unitRules.target, moduleBuildOutputDir, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);  
     
     if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
     {
@@ -82,14 +84,28 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
     linkInfo.sharedLibs.insert(linkInfo.sharedLibs.end(), additionalSharedLibs.begin(), additionalSharedLibs.end());
 
     for (const auto& unit : modAddedUnits) // Static unit modules
-        linkInfo.additionalLibraryDirs.push_back(GetUnitBuildOutput(configManager, unitManager, unit, "TestTarget", "Linux") / MOD_REL_OUT_PATH / "lib");
+        linkInfo.additionalLibraryDirs.push_back(unitManager.GetUnitRules(unit).GetRelativeBuildDir() / MOD_REL_OUT_PATH / "lib");
 
-    linkInfo.libGroups = modDependencyScheduler.Schedule();
+    auto libGroups = modDependencyScheduler.Schedule();
 
     OBT::ProjectDependencyScheduler unitDependencyScheduler;
     std::unordered_set<std::string> addedUnits;
 
     AddUnitLinkDeps(addedUnits, unitDependencyScheduler, configManager, unitManager, unitName, true);
+
+    for (const auto& libGrp : libGroups)
+    {
+        std::vector<std::pair<std::string, OBT::LibInfo>> newLibGroup;
+        for (const auto& lib : libGrp)
+        {
+            bool bExportAll = false;
+            if (modManager.GetModuleNames().contains(lib))
+                bExportAll = modManager.GetModuleRules(lib).bExportAll;
+
+            newLibGroup.emplace_back(lib, OBT::LibInfo{bExportAll});
+        }
+        linkInfo.libGroups.emplace_back(std::move(newLibGroup));
+    }
 
     /*for (auto& grp : unitDependencyScheduler.Schedule())
         linkInfo.libGroups.emplace_back(std::move(grp));
@@ -106,7 +122,7 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
 
 void AppUnitCompiler::CompileModule(
     const OBT::IModuleCompiler& moduleCompiler,
-    const OBT::IModuleManager& moduleManager, /* const OBT::TargetManager& targetManager,*/ 
+    const OBT::IModuleManager& moduleManager, OBT::TargetInfo target,
     const fs::path& buildOutputDir, const std::string& modName, bool bCompileForSharedUnit)
 {
 
@@ -114,7 +130,7 @@ void AppUnitCompiler::CompileModule(
     OBT::ModuleCompilationInfo compInfo{
         .moduleName = modName,
         .outputDir = buildOutputDir / "lib",
-        .target = {"Linux", "X86_64", ""},
+        .target = {target.system, target.cpuArchitecture, target.environment},
         .pchPath = {},
         .filesToCompile = {},
         .languageStandardOverride = {},
@@ -157,8 +173,21 @@ void AppUnitCompiler::CompileModule(
         compInfo.definitions.emplace_back(name, def);
     compInfo.undefinitions = modRules.unDefinitions;
 
-    compInfo.languageStandardOverride["C"] = "C23";
-    compInfo.languageStandardOverride["CPP"] = "CPP20";
+
+
+    for (const auto& [name, value] : target.targetProperties)
+    {
+        if (name == "CppStandard")
+            compInfo.languageStandardOverride["CPP"] = value;
+        else if (name == "CStandard")
+            compInfo.languageStandardOverride["C"] = value;
+        else if (name == "OptimisationLevel")
+            compInfo.optimisationLevelOverride = value;
+        else if (name == "FloatingPointModel")
+            compInfo.floatingPointModelOverride = value;
+        else
+            std::cout << "Warning: Unknown target property '" << name << "' with value '" << value << "' for module '" << modName << "'" << std::endl;
+    }
 
 
     moduleCompiler.CompileModule(compInfo);
@@ -240,7 +269,7 @@ void AppUnitCompiler::AddUnitModuleDeps(
         if (unitConfig.buildType != OBT::UnitBuildType::SHARED)
             return;
         scheduler.AddNode(unitName);
-        additionalLibraryDirs.push_back(GetUnitBuildOutput(configManager, unitManager, unitName, "TestTarget", "Linux"));
+        additionalLibraryDirs.push_back(unitManager.GetUnitRules(unitName).GetRelativeBuildDir());
         bSharedUnit = true;
     }
 

@@ -54,6 +54,11 @@ namespace OBT
         SHARED,
         EXECUTABLE
     };
+
+    struct LibInfo
+    {
+        bool bExportAll;
+    };
     struct UnitLinkInfo
     {
         std::string unitName;
@@ -63,7 +68,7 @@ namespace OBT
         std::string optimisationLevelOverride;
 
         std::vector<std::filesystem::path> additionalLibraryDirs;
-        std::vector<std::vector<std::string>> libGroups;
+        std::vector<std::vector<std::pair<std::string, LibInfo>>> libGroups;
         std::vector<std::string> sharedLibs;
 
         std::vector<std::filesystem::path> runPaths;

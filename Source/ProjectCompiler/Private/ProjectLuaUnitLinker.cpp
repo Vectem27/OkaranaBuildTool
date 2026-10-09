@@ -56,15 +56,14 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
         if (grp.empty())
             continue;
 
-        if (grp.size() == 1)
-        {
-            libs.add(grp[0]);
-            continue;
-        }
-
         sol::table libGroup = lua.create_table();
-        for (const auto& lib : grp)
-            libGroup.add(lib);
+        for (const auto& [lib, libInfo] : grp)
+        {
+            sol::table libInfoTable = lua.create_table();
+            libInfoTable["ExportAll"] = libInfo.bExportAll;
+
+            libGroup[lib] = libInfoTable;
+        }
         libs.add(libGroup);
     }
     input["Libs"] = libs;

@@ -12,6 +12,8 @@ namespace OBT
     class IUnitManager;
     class IBuildConfigManager;
     class ProjectDependencyScheduler;
+    class CompileCommandManager;
+    class TargetInfo;
 }
 
 class AppUnitCompiler
@@ -25,9 +27,9 @@ public:
 
     void CompileUnit(const std::string& unitName);
 
-    std::filesystem::path GetUnitBuildOutput(
-        const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, 
-        const std::string& unitName, const std::string& targetName, const std::string& osTarget);
+    // std::filesystem::path GetUnitBuildOutput(
+    //     const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, 
+    //     const std::string& unitName, const std::string& targetName, const std::string& osTarget);
 
 protected:
 
@@ -39,7 +41,7 @@ protected:
         const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIsFirst = false, bool bSharedUnit = false);
     void CompileModule(
         const OBT::IModuleCompiler& moduleCompiler,
-        const OBT::IModuleManager& moduleManager, /* const OBT::TargetManager& targetManager,*/ 
+        const OBT::IModuleManager& moduleManager, OBT::TargetInfo target,
         const std::filesystem::path& buildOutputDir, const std::string& modName, bool bCompileForSharedUnit);
 
 private:

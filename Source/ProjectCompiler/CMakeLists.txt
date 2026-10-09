@@ -3,6 +3,7 @@ add_library(ProjectCompiler STATIC
     "Private/Process.cpp"
     "Private/ProjectLuaUnitLinker.cpp"
     "Private/ProjectLuaCompilationOptimizer.cpp"
+    "Private/CompileCommandManager.cpp"
 )
 
 
@@ -33,9 +34,13 @@ set(SOL2_INC_DIR ${SOL2_DIR}/include)
 # Crypto
 set(CRYPTO_DIR ${LIBS_DIR}/Crypto)
 
+# Json
+set(JSON_DIR ${LIBS_DIR}/nlohmann_json)
+
 target_include_directories(ProjectCompiler SYSTEM PUBLIC ${SOL2_INC_DIR})
 target_include_directories(ProjectCompiler SYSTEM PUBLIC ${LUA_DIR}/src)
 target_include_directories(ProjectCompiler SYSTEM PUBLIC ${CRYPTO_DIR})
+target_include_directories(ProjectCompiler SYSTEM PUBLIC ${JSON_DIR})
 
 target_link_libraries(ProjectCompiler PRIVATE ${LUA_LIB})
 

@@ -15,8 +15,13 @@ namespace OBT
         std::string unitName;
         std::string unitType;
         std::filesystem::path targetFilePath;
+        std::string targetName;
         std::filesystem::path unitRootPath;
         std::filesystem::path unitRulesFilePath;
+
+        std::string systemTarget;
+        std::string cpuArchitectureTarget;
+        std::string environmentTarget;
     };
 
     class ProjectUnitsManager : public IUnitManager
@@ -58,6 +63,7 @@ namespace OBT
         * @return UnitRules 
         */
         virtual UnitRules ProcessUnit(const ManagerUnitInfo& unitInfo);
+        virtual std::unordered_map<std::string, std::string> ReadTargetProperties(const std::filesystem::path& targetFile, const std::string& targetFieldName) const;
     private:
         std::filesystem::path configFilePath;
         const IBuildConfigManager& buildConfigManager;
