@@ -155,9 +155,6 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         });
     }
 
-    if (objects.empty())
-        return;
-
     if (!bCanArchive)
         throw CompilationException("Failed to compile module : " + info.moduleName);
 

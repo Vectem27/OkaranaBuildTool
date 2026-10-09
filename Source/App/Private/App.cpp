@@ -56,7 +56,7 @@ void App::Build(const AppBuildData& buildData)
         .targetFilePath = buildData.rootPath / targetFile,
         .targetName = buildData.target,
         .unitRootPath = buildData.rootPath,
-        .systemTarget = "Linux",
+        .systemTarget = "Linux", // TODO: Define target triple dynamically + by the command
         .cpuArchitectureTarget = "X86_64",
         .environmentTarget = ""
     };
@@ -116,6 +116,9 @@ void App::Build(const AppBuildData& buildData)
             continue;
 
         const fs::path& buildOutput = unitManager.GetUnitRules(depName).GetBuildDirectory();
+        if (!fs::is_directory(buildOutput))
+            continue;
+        
         for(const auto& dir : fs::directory_iterator(buildOutput))
         {
             if (dir.is_regular_file() && dir.path().extension() == ".so" || dir.path().extension() == ".dll" || dir.path().extension() == ".dylib")
