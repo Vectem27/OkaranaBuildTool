@@ -45,13 +45,11 @@ ProjectUnitsManager::ProjectUnitsManager(
     unitsRules = {};
     UnitRules rules = ProcessUnit(mainUnitConfig);
     cachedMainUnitRules = rules;
-    unitsRules[mainUnitConfig.unitName] = rules;
 }
 
 void ProjectUnitsManager::AddDependencyUnit(const ManagerUnitInfo& unitConfig)
 {
     UnitRules rules = ProcessUnit(unitConfig);
-    unitsRules[unitConfig.unitName] = rules;
     
     cachedMainUnitRules.dependencyUnits[unitConfig.unitName] = SubUnitsData{
         .unitName = unitConfig.unitName,
@@ -101,7 +99,13 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
     configReader->Read(configFilePath);
     configReader->Read(unitInfo.targetFilePath);
 
-    configReader->GetField(config.targetConfig->GetRealTargetRulesFieldName(unitInfo.targetName))
+
+    if (unitInfo.parentUnitName.empty() && !config.targetConfig.has_value())
+        throw BuildException("Unit '" + unitInfo.unitName + "' is a main unit and doesn't have a target config");
+
+    auto targetConfig = unitInfo.parentUnitName.empty() ? config.targetConfig.value() : GetUnitConfigTarget(unitInfo.parentUnitName);
+
+    configReader->GetField(targetConfig.GetRealTargetRulesFieldName(unitInfo.targetName))
         .GetAsTable().Each([&result, &unitName = unitInfo.unitName](const std::string& name, ConfigField& field) {
             if (field.GetType() == ConfigFieldType::STRING)
                 result.target.targetProperties[name] = field.GetAsString();
@@ -198,16 +202,23 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
             .unitName = name,
             .unitType = data.unitType,
             .targetFilePath = unitInfo.targetFilePath,
+            .targetName = unitInfo.targetName,
             .unitRootPath = subUnitDir,
-            .unitRulesFilePath = subUnitDir / subUnitRulesFile
+            .unitRulesFilePath = subUnitDir / subUnitRulesFile,
+            .systemTarget = unitInfo.systemTarget,
+            .cpuArchitectureTarget = unitInfo.cpuArchitectureTarget,
+            .environmentTarget = unitInfo.environmentTarget,
+            .parentUnitName = unitInfo.unitName
         };
         managerUnitInfoToProcess[name] = subUnitInfo;
         ++it;
     }
 
-    for(const auto& [name, data] : managerUnitInfoToProcess)
-        unitsRules[name] = ProcessUnit(data);
+    result.parentUnitName = unitInfo.parentUnitName;
+    unitsRules[result.name] = result;
 
+    for(const auto& [name, data] : managerUnitInfoToProcess)
+        ProcessUnit(data);
 
     return result;
 }
@@ -218,13 +229,16 @@ bool ProjectUnitsManager::Process()
     return unprocessedUnits.empty();
 }
 
-
-std::unordered_map<std::string, std::string> ProjectUnitsManager::ReadTargetProperties(const std::filesystem::path& targetFile, const std::string& targetFieldName) const
+TargetConfig ProjectUnitsManager::GetUnitConfigTarget(const std::string& unitName) const
 {
-    std::unordered_map<std::string, std::string> properties;
-    
+    auto rules = GetUnitRules(unitName);
+    if (rules.parentUnitName.empty())
+    {
+        auto targetConfig = buildConfigManager.GetUnitConfig(rules.unitType).targetConfig;
+        if (!targetConfig.has_value())
+            throw BuildException("Unit '" + unitName + "' is a main unit and doesn't have a target config");
+        return targetConfig.value();
+    }
 
-    
-
-    return properties;
+    return GetUnitConfigTarget(rules.parentUnitName);
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "IBuildConfigManager.hpp"
 #include "IConfigReaderFactory.hpp"
 #include "IUnitManager.hpp"
 #include <string>
@@ -22,6 +23,8 @@ namespace OBT
         std::string systemTarget;
         std::string cpuArchitectureTarget;
         std::string environmentTarget;
+
+        std::string parentUnitName; // Optional, used for sub-units to reference their parent unit
     };
 
     class ProjectUnitsManager : public IUnitManager
@@ -63,7 +66,7 @@ namespace OBT
         * @return UnitRules 
         */
         virtual UnitRules ProcessUnit(const ManagerUnitInfo& unitInfo);
-        virtual std::unordered_map<std::string, std::string> ReadTargetProperties(const std::filesystem::path& targetFile, const std::string& targetFieldName) const;
+        TargetConfig GetUnitConfigTarget(const std::string& unitName) const;
     private:
         std::filesystem::path configFilePath;
         const IBuildConfigManager& buildConfigManager;

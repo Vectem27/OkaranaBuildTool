@@ -45,6 +45,7 @@ namespace OBT
         {
             return std::filesystem::path("Build") / target.targetName / target.system / (target.cpuArchitecture + (!target.environment.empty() ? "-" + target.environment : ""));
         }
+        std::string parentUnitName; // Optional, used for sub-units to reference their parent unit 
     };
 
     class IUnitManager

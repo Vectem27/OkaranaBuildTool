@@ -32,7 +32,7 @@ std::filesystem::path TargetConfig::GetRealTargetRulesFilePath(const std::string
 
 std::string TargetConfig::GetRealTargetRulesFieldName(const std::string& targetName) const
 {
-    return ResolveStringVariable(targetRulesFileName, "TargetName", targetName);
+    return ResolveStringVariable(targetRulesFieldName, "TargetName", targetName);
 }
 
 std::string UnitConfig::GetRealUnitRulesFileName(const std::string& unitName) const

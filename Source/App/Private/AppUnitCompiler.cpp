@@ -60,13 +60,13 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
     OBT::UnitLinkInfo linkInfo {
         .unitName = unitName,
         .outputDir = buildOutput,
-        .target = {"Linux", "X86_64", ""},
+        .target = {unitRules.target.system, unitRules.target.cpuArchitecture, unitRules.target.environment},
         .optimisationLevelOverride = "Fast",
         .additionalLibraryDirs = {moduleBuildOutputDir / "lib" },
         .libGroups = {},
         .sharedLibs = {},
-        .runPaths = {},
-        .addDebugInfo = true,
+        .runPaths = {}, // TODO: Add run paths into BuildConfig.lua
+        .addDebugInfo = false,
         .linkType = OBT::LinkType::EXECUTABLE,
         .additionalInformation = {}
     };
@@ -107,6 +107,16 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
         linkInfo.libGroups.emplace_back(std::move(newLibGroup));
     }
 
+    for (const auto& [name, value] : unitRules.target.targetProperties)
+    {
+        if (name == "OptimisationLevel")
+            linkInfo.optimisationLevelOverride = value;
+        else if (name == "AddDebugInfo")
+            linkInfo.addDebugInfo = value == "true";
+        else
+            linkInfo.additionalInformation.emplace_back(name, value);
+    }
+
     /*for (auto& grp : unitDependencyScheduler.Schedule())
         linkInfo.libGroups.emplace_back(std::move(grp));
 
@@ -142,7 +152,7 @@ void AppUnitCompiler::CompileModule(
         .definitions = {},
         .undefinitions = {},
         .additionalInformation = {},
-        .addDebugInfo = true,
+        .addDebugInfo = false,
         .bCompileForSharedUnit = bCompileForSharedUnit
     };
 
@@ -185,8 +195,10 @@ void AppUnitCompiler::CompileModule(
             compInfo.optimisationLevelOverride = value;
         else if (name == "FloatingPointModel")
             compInfo.floatingPointModelOverride = value;
+        else if (name == "AddDebugInfo")
+            compInfo.addDebugInfo = value == "true";
         else
-            std::cout << "Warning: Unknown target property '" << name << "' with value '" << value << "' for module '" << modName << "'" << std::endl;
+            compInfo.additionalInformation.emplace_back(name, value);
     }
 
 
