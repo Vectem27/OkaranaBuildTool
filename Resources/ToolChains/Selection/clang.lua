@@ -31,7 +31,7 @@ end
 
 
 function SelectToolChain(Inputs)
-    if Inputs.TargetOs == "Linux" then
+    if Inputs.TargetOs == "Linux" or (Inputs.TargetOs == "" and Inputs.SourceOs == "Linux") then
         return "linux-clang.lua"
     end
 

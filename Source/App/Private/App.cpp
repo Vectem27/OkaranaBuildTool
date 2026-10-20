@@ -57,10 +57,10 @@ void App::Build(const AppBuildData& buildData)
         .targetFilePath = buildData.rootPath / targetFile,
         .targetName = buildData.target,
         .unitRootPath = buildData.rootPath,
-        .systemTarget = "Linux", // TODO: Define target triple dynamically + by the command
-        .cpuArchitectureTarget = "X86_64",
-        .environmentTarget = "", 
-        .cpuTarget = ""
+        .systemTarget = buildData.osTarget, // TODO: Define target triple dynamically + by the command
+        .cpuArchitectureTarget = buildData.cpuArchitectureTarget,
+        .environmentTarget = buildData.envTarget, 
+        .cpuTarget = buildData.cpuTarget
     };
     OBT::ProjectUnitsManager unitManager(buildData.configFile, buildConfigManager, *luaConfigReaderFactory, mainUnitInfo);
 
@@ -75,10 +75,10 @@ void App::Build(const AppBuildData& buildData)
             .targetFilePath = targetFile,
             .targetName = depData.target,
             .unitRootPath = depData.rootPath,
-            .systemTarget = "Linux",
-            .cpuArchitectureTarget = "X86_64",
-            .environmentTarget = "",
-            .cpuTarget = ""
+            .systemTarget = buildData.osTarget, // TODO: Define target triple dynamically + by the command
+            .cpuArchitectureTarget = buildData.cpuArchitectureTarget,
+            .environmentTarget = buildData.envTarget, 
+            .cpuTarget = buildData.cpuTarget
         };
         unitManager.AddDependencyUnit(depUnitInfo);
     }   

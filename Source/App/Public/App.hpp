@@ -20,6 +20,11 @@ struct AppBuildData
     std::string unitType;
     std::string target;
 
+    std::string osTarget;
+    std::string cpuArchitectureTarget;
+    std::string envTarget;
+    std::string cpuTarget;
+
     std::vector<BuildDependency> dependencies;
 };
 

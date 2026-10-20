@@ -27,6 +27,11 @@ public:
     std::string getTarget() const;
     std::string getUnitType() const;
 
+    std::string GetTargetSystem() const { return osTarget; }
+    std::string GetTargetCpuArchitecture() const { return cpuArchitectureTarget; }
+    std::string GetTargetCpu() const { return cpuTarget; }
+    std::string GetTargetEnvironment() const { return envTarget; }
+
     BuildCmd& onBuild(std::function<void(const BuildCmd&)> callback);
 private:
     std::vector<std::tuple<std::filesystem::path, std::string, std::string, std::string>> dependencies;
@@ -34,6 +39,12 @@ private:
     std::string relativeUnitName;
     std::string target;
     std::string unitType;
+
+    std::string osTarget;
+    std::string cpuArchitectureTarget;
+    std::string envTarget;
+    std::string cpuTarget;
+
     std::filesystem::path configFile;
     std::function<void(const BuildCmd&)> callback;
 };

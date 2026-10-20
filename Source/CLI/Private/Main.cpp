@@ -81,6 +81,11 @@ void OnBuildCheck(const BuildCmd& cmd, AppBuildData& buildData)
     buildData.target = cmd.getTarget();
     buildData.unitType = cmd.getUnitType();
 
+    buildData.osTarget = cmd.GetTargetSystem();
+    buildData.cpuArchitectureTarget = cmd.GetTargetCpuArchitecture();
+    buildData.cpuTarget = cmd.GetTargetCpu();
+    buildData.envTarget = cmd.GetTargetEnvironment();
+
     auto dependenciesDef = cmd.getDependencies();
 
     for (const auto& [rootPath, unitName, unitType, targetName] : dependenciesDef)
