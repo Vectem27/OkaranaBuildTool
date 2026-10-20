@@ -14,6 +14,26 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
 {
     std::cout << "Start unit link : " << info.unitName << std::endl;
 
+    TCInput tcInputs{
+        .targetOs = info.target.operatingSystem,
+        .targetArchitecture = info.target.cpuArchitecture,
+        .targetEnv = info.target.env,
+        .targetCpu = info.target.cpu,
+        .language = "LINK"
+    };
+
+    std::filesystem::path commandsScript;
+    if (!info.unitLinkToolchainOverride.empty())
+        commandsScript = toolChainSelector.GetCommandScript(info.unitLinkToolchainOverride, tcInputs);
+    else
+        commandsScript = toolChainSelector.GetDefaultCommandScript(tcInputs);
+
+    if (commandsScript.empty())
+        throw CompilationException("Failed choose the toolchain command script");
+
+    if (!std::filesystem::is_regular_file(commandsScript))
+        throw CompilationException("Failed to find the toolchain command script");
+
     sol::state lua;
     lua.open_libraries(
         sol::lib::base,
@@ -22,7 +42,7 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
         sol::lib::math
     );
 
-    lua.safe_script_file(GetToolchainPath() / "example-linux-clang.lua");
+    lua.safe_script_file(commandsScript);
     sol::protected_function GetLinkCmd = lua["CreateLinkCmd"];
 
     if (!std::filesystem::exists(info.outputDir))
@@ -31,7 +51,12 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
     sol::table input = lua.create_table();
     input["OutputName"] = info.unitName;
     input["OutputDir"] = info.outputDir.string();
+    
     input["Architecture"] = info.target.cpuArchitecture;
+    input["Environment"] = info.target.env;
+    input["Os"] = info.target.operatingSystem;
+    input["Cpu"] = info.target.cpu;
+
     input["Debug"] = info.addDebugInfo;
     input["Optimisation"] = info.optimisationLevelOverride;
     input["LinkType"] = info.linkType == LinkType::SHARED ? "Shared" : "Executable";

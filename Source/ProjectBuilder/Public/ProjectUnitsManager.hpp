@@ -23,6 +23,7 @@ namespace OBT
         std::string systemTarget;
         std::string cpuArchitectureTarget;
         std::string environmentTarget;
+        std::string cpuTarget;
 
         std::string parentUnitName; // Optional, used for sub-units to reference their parent unit
     };

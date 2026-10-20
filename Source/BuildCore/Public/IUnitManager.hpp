@@ -26,6 +26,7 @@ namespace OBT
         std::string cpuArchitecture;
         std::string system; 
         std::string environment;
+        std::string cpu;
 
         std::unordered_map<std::string, std::string> targetProperties;
     };

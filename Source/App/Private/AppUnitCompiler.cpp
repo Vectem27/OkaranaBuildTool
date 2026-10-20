@@ -53,7 +53,7 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
     OBT::UnitLinkInfo linkInfo {
         .unitName = unitName,
         .outputDir = buildOutput,
-        .target = {unitRules.target.system, unitRules.target.cpuArchitecture, unitRules.target.environment},
+        .target = {unitRules.target.system, unitRules.target.cpuArchitecture, unitRules.target.cpu, unitRules.target.environment},
         .optimisationLevelOverride = "Fast",
         .additionalLibraryDirs = {moduleBuildOutputDir / "lib" },
         .libGroups = {},
@@ -126,7 +126,7 @@ void AppUnitCompiler::CompileModule(
     OBT::ModuleCompilationInfo compInfo{
         .moduleName = modName,
         .outputDir = buildOutputDir / "lib",
-        .target = {target.system, target.cpuArchitecture, target.environment},
+        .target = {target.system, target.cpuArchitecture, target.cpu, target.environment},
         .pchPath = {},
         .filesToCompile = {},
         .languageStandardOverride = {},
@@ -138,6 +138,8 @@ void AppUnitCompiler::CompileModule(
         .definitions = {},
         .undefinitions = {},
         .additionalInformation = {},
+        .moduleLangType = "C/CPP",
+        .moduleLangTypeToolchainOverride = "",
         .addDebugInfo = false,
         .bCompileForSharedUnit = bCompileForSharedUnit
     };

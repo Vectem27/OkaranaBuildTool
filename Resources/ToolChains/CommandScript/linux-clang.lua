@@ -1,24 +1,26 @@
 --[[
     Compilation command
-]]
 
-local ExampleInputs = {
-    InFile = "File.cpp",
-    OutFile = "File.o",
-    Language = "CPP",
-    Standard = 20,
-    IncludePaths = {
-        "../dsds.h"
-    },
-    Definitions = {
-        TEST = 1,
-        TEST2 = 2
-    },
-    Optimisation = "Fast", --None, Standard, Aggressive, Fast, MinSize
-    Debug = true,
-    Architecture = "X86_64",
-    FloatingPoint = "Precise" --Precise(Optimized but safe), strict(Strict IEEE-754 compliance), fast
-}
+
+    ExampleInputs = {
+        InFile = "File.cpp",
+        OutFile = "File.o",
+        Language = "CPP",
+        Standard = 20,
+        IncludePaths = {
+            "../dsds.h"
+        },
+        Definitions = {
+            TEST = 1,
+            TEST2 = 2
+        },
+        Optimisation = "Fast", --None, Standard, Aggressive, Fast, MinSize
+        Debug = true,
+        Architecture = "X86_64",
+        FloatingPoint = "Precise" --Precise(Optimized but safe), strict(Strict IEEE-754 compliance), fast
+    }
+
+]]
 
 function CreateTargetOption(Architecture)
     local realArch = "x86_64"

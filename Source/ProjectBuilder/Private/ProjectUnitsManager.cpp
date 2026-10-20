@@ -123,6 +123,7 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
     result.target.system = unitInfo.systemTarget;
     result.target.cpuArchitecture = unitInfo.cpuArchitectureTarget;
     result.target.environment = unitInfo.environmentTarget;
+    result.target.cpu = unitInfo.cpuTarget;
 
     configReader->Read(result.unitRulesFilePath);
 
@@ -208,6 +209,7 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
             .systemTarget = unitInfo.systemTarget,
             .cpuArchitectureTarget = unitInfo.cpuArchitectureTarget,
             .environmentTarget = unitInfo.environmentTarget,
+            .cpuTarget = unitInfo.cpuTarget,
             .parentUnitName = unitInfo.unitName
         };
         managerUnitInfoToProcess[name] = subUnitInfo;

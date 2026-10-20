@@ -10,6 +10,7 @@
 
 #include "AppUnitCompiler.hpp"
 #include "CompileCommandManager.hpp"
+#include "FileHelper.hpp"
 #include "IBuildConfigManager.hpp"
 #include "LuaConfigReaderFactory.hpp"
 #include "ProjectBuildConfigManager.hpp"
@@ -58,7 +59,8 @@ void App::Build(const AppBuildData& buildData)
         .unitRootPath = buildData.rootPath,
         .systemTarget = "Linux", // TODO: Define target triple dynamically + by the command
         .cpuArchitectureTarget = "X86_64",
-        .environmentTarget = ""
+        .environmentTarget = "", 
+        .cpuTarget = ""
     };
     OBT::ProjectUnitsManager unitManager(buildData.configFile, buildConfigManager, *luaConfigReaderFactory, mainUnitInfo);
 
@@ -75,7 +77,8 @@ void App::Build(const AppBuildData& buildData)
             .unitRootPath = depData.rootPath,
             .systemTarget = "Linux",
             .cpuArchitectureTarget = "X86_64",
-            .environmentTarget = ""
+            .environmentTarget = "",
+            .cpuTarget = ""
         };
         unitManager.AddDependencyUnit(depUnitInfo);
     }   
@@ -88,8 +91,13 @@ void App::Build(const AppBuildData& buildData)
     for (const auto& depData : buildData.dependencies)
         moduleManager.AddUnitModules(depData.unitName);
 
-    auto modCompiler = std::make_unique<OBT::ProjectLuaModuleCompiler>();
-    auto linker = std::make_unique<OBT::ProjectLuaUnitLinker>();
+    OBT::LuaToolchainSelector tcSelector(
+        OBT::GetToolchainPath() / "CommandScript",
+        OBT::GetToolchainPath() / "Selection",
+        OBT::GetToolchainPath() / "DefaultSelector.lua");
+
+    auto modCompiler = std::make_unique<OBT::ProjectLuaModuleCompiler>(tcSelector);
+    auto linker = std::make_unique<OBT::ProjectLuaUnitLinker>(tcSelector);
 
     auto mainUnitRules = unitManager.GetMainUnitRules();
 

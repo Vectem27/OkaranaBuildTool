@@ -20,6 +20,7 @@ namespace OBT
         std::string operatingSystem;
         std::string cpuArchitecture;
         std::string cpu;
+        std::string env;
     }
 ;
     struct ModuleCompilationInfo
@@ -44,6 +45,9 @@ namespace OBT
         std::vector<std::string> undefinitions;
 
         std::vector<std::pair<std::string, std::string>> additionalInformation; // Key-value
+
+        std::string moduleLangType;
+        std::string moduleLangTypeToolchainOverride;
 
         bool addDebugInfo;
         bool bCompileForSharedUnit;
@@ -78,5 +82,6 @@ namespace OBT
 
         std::vector<std::pair<std::string, std::string>> additionalInformation; // Key-value
 
+        std::string unitLinkToolchainOverride;
     };
 }

@@ -10,7 +10,7 @@
 
 #include "CompilationException.hpp"
 #include "CompilationTypes.hpp"
-#include "FileHelper.hpp"
+#include "LuaToolchainSelector.hpp"
 #include "Process.hpp"
 
 #include <future>
@@ -18,11 +18,33 @@
 #include "ProjectLuaCompilationOptimizer.hpp"
 #include "CompileCommandManager.hpp"
 
+
 using namespace OBT;
 
 void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) const
 {
     std::cout << "Start module compilation : " << info.moduleName << std::endl;
+
+    TCInput tcInputs{
+        .targetOs = info.target.operatingSystem,
+        .targetArchitecture = info.target.cpuArchitecture,
+        .targetEnv = info.target.env,
+        .targetCpu = info.target.cpu,
+        .language = info.moduleLangType
+    };
+
+    std::filesystem::path commandsScript;
+    if (!info.moduleLangTypeToolchainOverride.empty())
+        commandsScript = toolChainSelector.GetCommandScript(info.moduleLangTypeToolchainOverride, tcInputs);
+    else
+        commandsScript = toolChainSelector.GetDefaultCommandScript(tcInputs);
+
+    if (commandsScript.empty())
+        throw CompilationException("Failed choose the toolchain command script");
+
+    if (!std::filesystem::is_regular_file(commandsScript))
+        throw CompilationException("Failed to find the toolchain command script");
+
 
     sol::state lua;
     lua.open_libraries(
@@ -33,13 +55,17 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         sol::lib::io
     );
 
-    lua.safe_script_file(GetToolchainPath() / "example-linux-clang.lua");
+    lua.safe_script_file(commandsScript);
     sol::protected_function GetCompileCmd = lua["CreateCompileCmd"];
     sol::protected_function GetArchiveCmd = lua["CreateArchiveCmd"];
     sol::protected_function GetDependencies = lua["GetFileDependencies"];
 
     sol::table input = lua.create_table();
     input["Architecture"] = info.target.cpuArchitecture;
+    input["Environment"] = info.target.env;
+    input["Os"] = info.target.operatingSystem;
+    input["Cpu"] = info.target.cpu;
+    
     input["Debug"] = info.addDebugInfo;
     input["Optimisation"] = info.optimisationLevelOverride;
     input["FloatingPoint"] = info.floatingPointModelOverride;
