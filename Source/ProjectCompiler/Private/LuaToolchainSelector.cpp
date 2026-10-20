@@ -54,10 +54,12 @@ std::filesystem::path LuaToolchainSelector::GetDefaultCommandScript(const TCInpu
         sol::lib::string,
         sol::lib::math,
         sol::lib::io,
-        sol::lib::os
+        sol::lib::os,
+        sol::lib::debug,
+        sol::lib::package
     );
 
-    lua.safe_script_file(defaultSelectorScript);
+    lua.safe_script_file(defaultSelectorScript.string());
     sol::protected_function GetDefaultToolchain = lua["GetDefaultToolchain"];
 
     sol::table input = ToolchainInputToSolTable(lua, toolchainInput);
@@ -89,10 +91,12 @@ std::filesystem::path LuaToolchainSelector::GetCommandScript(const std::string& 
         sol::lib::string,
         sol::lib::math,
         sol::lib::io,
-        sol::lib::os
+        sol::lib::os,
+        sol::lib::debug,
+        sol::lib::package
     );
 
-    lua.safe_script_file(selectorFile);
+    lua.safe_script_file(selectorFile.string());
     sol::protected_function CanSelectToolChain = lua["CanSelectToolChain"];
     sol::protected_function SelectToolChain = lua["SelectToolChain"];
 

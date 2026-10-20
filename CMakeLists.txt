@@ -32,8 +32,13 @@ endif()
 
 set(RESSOURCES_DIR ${CMAKE_SOURCE_DIR}/Resources)
 if (EXISTS ${RESSOURCES_DIR})
-    file(COPY ${RESSOURCES_DIR}
-        DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+    if (MSVC)
+        file(COPY ${RESSOURCES_DIR}
+            DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Debug)
+    else()
+        file(COPY ${RESSOURCES_DIR}
+            DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+    endif()
 endif()
 
 set(LIBS_DIR ${CMAKE_SOURCE_DIR}/ThirdParty)

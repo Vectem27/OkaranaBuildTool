@@ -42,7 +42,7 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
         sol::lib::math
     );
 
-    lua.safe_script_file(commandsScript);
+    lua.safe_script_file(commandsScript.string());
     sol::protected_function GetLinkCmd = lua["CreateLinkCmd"];
 
     if (!std::filesystem::exists(info.outputDir))
@@ -54,7 +54,7 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
     
     input["Architecture"] = info.target.cpuArchitecture;
     input["Environment"] = info.target.env;
-    input["Os"] = info.target.operatingSystem;
+    input["System"] = info.target.operatingSystem;
     input["Cpu"] = info.target.cpu;
 
     input["Debug"] = info.addDebugInfo;

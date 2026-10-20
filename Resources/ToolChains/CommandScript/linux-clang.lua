@@ -22,24 +22,102 @@
 
 ]]
 
-function CreateTargetOption(Architecture)
-    local realArch = "x86_64"
-    local realOS = "linux"
-    local env = "gnu"
+local Architectures = {
+    X86 = "i386",
+    X86_64 = "x86_64",
+    ARM = "arm",
+    ARM64 = "aarch64",
+    RISC_V32 = "riscv32",
+    RISC_V64 = "riscv64",
+    WASM32 = "wasm32",
+    WASM64 = "wasm64",
+    LOONGARCH64 = "loongarch64"
+}
 
-    if Architecture == "X86" then
-        realArch = "i386"
-    elseif Architecture == "X86_64" then
-        realArch = "x86_64"
-    elseif Architecture == "ARM64" then
-        realArch = "aarch64"
-    elseif Architecture == "RISC_V32" then
-        realArch = "riscv32"
-    elseif Architecture == "RISC_V64" then
-        realArch = "riscv64"
+local Systems = {
+    Linux = "linux",
+    Windows = "windows",
+    macOS = "darwin",
+    FreeBSD = "freebsd",
+    NetBSD = "netbsd",
+    OpenBSD = "openbsd",
+    Android = "linux",
+    iOS = "ios",
+    WASI = "wasi",
+    None = "none"
+}
+
+local Environments = {
+    GNU = "gnu",
+    MUSL = "musl",
+    MSVC = "msvc",
+    GNU_EABI = "gnueabi",
+    GNU_EABIHF = "gnueabihf",
+    EABI = "eabi",
+    Android = "android",
+    MacABI = "macabi"
+}
+
+function CreateTargetOption(System, Architecture, Environment, Cpu)
+    assert(type(System) == "string", "System must be a string")
+    assert(type(Architecture) == "string", "Architecture must be a string")
+    assert(type(Environment) == "string", "Environment must be a string")
+    assert(Cpu == nil or type(Cpu) == "string", "Cpu must be a string or nil")
+
+    local realArch = Architectures[Architecture]
+    assert(realArch, "Unsupported architecture: " .. Architecture)
+
+    local realOS = Systems[System]
+    assert(realOS, "Unsupported target system: " .. System)
+
+    local env = Environment ~= "" and Environments[Environment] or nil
+
+    if Environment ~= "" then
+        assert(env, "Unsupported target environment: " .. Environment)
     end
 
-    return "-target " .. realArch .. "-unknown-" .. realOS .. "-" .. env .. " "
+    if System == "Windows" then
+        if env == nil then
+            env = "msvc"
+        end
+
+        assert(
+            env == "msvc" or env == "gnu",
+            "Windows supports MSVC or GNU environments"
+        )
+    elseif System == "Linux" then
+        if env == nil then
+            env = "gnu"
+        end
+
+        assert(
+            env == "gnu" or env == "musl"
+                or env == "gnueabi" or env == "gnueabihf",
+            "Unsupported Linux environment: " .. tostring(Environment)
+        )
+    end
+
+    local vendor = "unknown"
+
+    if System == "macOS" or System == "iOS" then
+        vendor = "apple"
+    elseif System == "Windows" then
+        vendor = "pc"
+    end
+
+    local triple = realArch .. "-" .. vendor .. "-" .. realOS
+
+    if env then
+        triple = triple .. "-" .. env
+    end
+
+    local options = "-target " .. triple
+
+    if Cpu and Cpu ~= "" then
+        options = options .. " -mcpu=" .. Cpu
+    end
+
+    return options
 end
 
 function GetCompilationCmd(Lang, Standard)
@@ -128,7 +206,7 @@ end
 
 function CreateCompileCmd(Inputs)
     local Command = GetCompilationCmd(Inputs.Language, Inputs.Standard) 
-        .. CreateTargetOption(Inputs.Architecture) 
+        .. CreateTargetOption(Inputs.System, Inputs.Architecture, Inputs.Environment, Inputs.Cpu) 
         .. CreateCompilationOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.FloatingPoint, Inputs.Shared)
 
     Command = Command .. (Inputs.Shared and "-fPIC " or "")
@@ -208,7 +286,7 @@ end
 function CreateLinkCmd(Inputs)
     --Change rpath to change shared lib path
     local Command = "clang++ -fuse-ld=lld "
-            .. CreateTargetOption(Inputs.Architecture)  
+            .. CreateTargetOption(Inputs.System, Inputs.Architecture, Inputs.Environment, Inputs.Cpu)  
             .. CreateLinkOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.LinkType)
 
     Command = Command .. "-Wl,-rpath,'$ORIGIN' "

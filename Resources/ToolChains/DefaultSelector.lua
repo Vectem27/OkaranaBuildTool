@@ -12,10 +12,21 @@
     }
 ]]
 
+local source = debug.getinfo(1, "S").source
+local scriptPath = source:sub(2):match("^(.*[\\/])") or ""
+
+package.path = scriptPath .. "?.lua;" .. package.path
 
 function GetDefaultToolchain(Inputs)
+
     if Inputs.TargetOs == "Windows" then
-        return "msvc"
+        local msvc = require("Selection.msvc")
+
+        if msvc.CanSelectToolChain(Inputs) then
+            return "msvc"
+        end
+
+        return "clang"
     else
         return "clang"
     end

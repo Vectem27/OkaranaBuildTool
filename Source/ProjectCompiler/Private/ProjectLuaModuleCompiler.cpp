@@ -55,7 +55,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         sol::lib::io
     );
 
-    lua.safe_script_file(commandsScript);
+    lua.safe_script_file(commandsScript.string());
     sol::protected_function GetCompileCmd = lua["CreateCompileCmd"];
     sol::protected_function GetArchiveCmd = lua["CreateArchiveCmd"];
     sol::protected_function GetDependencies = lua["GetFileDependencies"];
@@ -63,7 +63,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
     sol::table input = lua.create_table();
     input["Architecture"] = info.target.cpuArchitecture;
     input["Environment"] = info.target.env;
-    input["Os"] = info.target.operatingSystem;
+    input["System"] = info.target.operatingSystem;
     input["Cpu"] = info.target.cpu;
     
     input["Debug"] = info.addDebugInfo;

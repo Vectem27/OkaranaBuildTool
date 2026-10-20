@@ -9,7 +9,7 @@ std::vector<std::filesystem::path> ModuleConfig::GetRealModuleDirectories(const 
 {
     std::vector<std::filesystem::path> res;
     for (const auto& moduleDir : moduleDirs)
-        res.push_back(ResolveStringVariable(moduleDir, "ModuleName", moduleName));
+        res.push_back(ResolveStringVariable(moduleDir.string(), "ModuleName", moduleName));
     return res;
     //return ResolveStringVariable(moduleDir, "ModuleName", moduleName);
 }
@@ -27,7 +27,7 @@ std::string ModuleConfig::GetRealModuleRulesFieldName(const std::string& moduleN
 
 std::filesystem::path TargetConfig::GetRealTargetRulesFilePath(const std::string& targetName) const
 {
-    return targetsDir / ResolveStringVariable(targetRulesFileName, "TargetName", targetName);
+    return targetsDir / ResolveStringVariable(targetRulesFileName.string(), "TargetName", targetName);
 }
 
 std::string TargetConfig::GetRealTargetRulesFieldName(const std::string& targetName) const
@@ -46,5 +46,5 @@ std::string UnitConfig::GetRealUnitRulesFieldName(const std::string& unitName) c
 
 std::string UnitConfig::GetRealBuildDir(const std::string& targetName) const
 {
-    return ResolveStringVariable(buildDir, "TargetName", targetName);
+    return ResolveStringVariable(buildDir.string(), "TargetName", targetName);
 }

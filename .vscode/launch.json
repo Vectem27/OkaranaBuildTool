@@ -2,7 +2,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug OkaranaBuildTool",
+            "name": "Clang debug OkaranaBuildTool",
             "type": "lldb",
             "request": "launch",
             "program": "${workspaceFolder}/bin/OkaranaBuildTool",
@@ -17,6 +17,23 @@
                 "Test/BuildConfig.lua"
             ],
             "console": "integratedTerminal",
+        },
+        {
+            "name": "MSVC debug OkaranaBuildTool",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/bin/Debug/OkaranaBuildTool.exe",
+            "cwd": "${workspaceFolder}",
+            "args": [
+                "build",
+                "Test",
+                "Test",
+                "Project",
+                "TestTarget",
+                "-c",
+                "Test/BuildConfig.lua"
+            ],
+            "console": "integratedTerminal"
         }
     ]
     

@@ -27,10 +27,10 @@ public:
     std::string getTarget() const;
     std::string getUnitType() const;
 
-    std::string GetTargetSystem() const { return osTarget; }
-    std::string GetTargetCpuArchitecture() const { return cpuArchitectureTarget; }
-    std::string GetTargetCpu() const { return cpuTarget; }
-    std::string GetTargetEnvironment() const { return envTarget; }
+    std::string GetTargetSystem() const;
+    std::string GetTargetCpuArchitecture() const;
+    std::string GetTargetCpu() const;
+    std::string GetTargetEnvironment() const;
 
     BuildCmd& onBuild(std::function<void(const BuildCmd&)> callback);
 private:

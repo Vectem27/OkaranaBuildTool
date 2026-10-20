@@ -154,9 +154,9 @@ void AppUnitCompiler::CompileModule(
         {
             auto path = entry.path();
             if (path.extension() == ".c")
-                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "C");
+                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (path.stem().string() + ".o"), "C");
             else if (path.extension() == ".cpp")
-                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (std::string(path.stem()) + ".o"), "CPP");
+                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (path.stem().string() + ".o"), "CPP");
         }
     }
 
