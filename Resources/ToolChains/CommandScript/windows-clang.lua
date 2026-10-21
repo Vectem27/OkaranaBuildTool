@@ -6,8 +6,9 @@ local Architectures = {
 }
 
 local function Quote(Value)
-    return '"' .. tostring(Value) .. '"'
+    return '"' .. tostring(Value):gsub('"', '\\"') .. '"'
 end
+
 
 function CreateTargetOption(System, Architecture, Environment, Cpu)
     assert(type(System) == "string", "System must be a string")
@@ -200,7 +201,7 @@ function CreateLinkCmd(Inputs)
             local Library = Lib .. ".lib"
 
             if LibInfos.ExportAll then
-                Command = Command .. "/WHOLEARCHIVE:" .. Quote(Library) .. " "
+                Command = Command .. "-Wl,/WHOLEARCHIVE:" .. Quote(Library) .. " "
             else
                 Command = Command .. Quote(Library) .. " "
             end
