@@ -6,7 +6,7 @@ project(OkaranaBuildTool
 )
 
 set(MAJOR_VERSION 0)
-set(MINOR_VERSION 2)
+set(MINOR_VERSION 3)
 set(PATCH_VERSION 0)
 
 add_compile_definitions(OBT_MAJOR_VERSION=${MAJOR_VERSION})

@@ -34,13 +34,13 @@ function CreateLinkCmd(Inputs)
             if libInfos.ExportAll then
                 Command = Command .. '-Wl,/WHOLEARCHIVE:"' .. lib .. '.lib" '
             else
-                Command = Command .. '"' .. libInfos.Directory .. "/" .. lib .. '.lib" '
+                Command = Command .. '-Wl,"' .. lib .. '.lib" '
             end
         end
     end
 
     for _, value in ipairs(Inputs.SharedLibs) do
-        Command = Command .. '"' .. value .. '.lib" '
+        Command = Command .. '-Wl,"' .. value .. '.lib" '
     end
 
     if  type(Inputs.AdditionalInformation.Subsystem) == "string" and Inputs.AdditionalInformation.Subsystem ~= "" then

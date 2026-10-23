@@ -80,6 +80,7 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
 
     const std::string MODULE_PUBLIC_INC_FIELD = "PublicIncludes";
     const std::string MODULE_PRIVATE_INC_FIELD = "PrivateIncludes";
+    const std::string MODULE_FILE_TO_IGNORE_FIELD = "FileToIgnore";
     const std::string MODULE_PUBLIC_DEP_FIELD = "PublicDependencies";
     const std::string MODULE_PRIVATE_DEP_FIELD = "PrivateDependencies";
     const std::string MODULE_CODE_DIRS_FIELD = "CodeDirectories";
@@ -151,6 +152,13 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     moduleField.GetField(MODULE_CODE_DIRS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& codeDir){
         result.codeDirectories.push_back(codeDir.GetAsString());
     });
+    
+    if (moduleField.HasField(MODULE_FILE_TO_IGNORE_FIELD))
+    {
+        moduleField.GetField(MODULE_FILE_TO_IGNORE_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& file){
+            result.fileToIgnore.push_back(file.GetAsString());
+        });
+    }
 
     moduleField.GetField(MODULE_PUBLIC_INC_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& inc){
         result.publicIncludePaths.push_back(inc.GetAsString());

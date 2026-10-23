@@ -23,6 +23,8 @@ namespace OBT
         std::vector<std::string> publicDependencies;
         std::vector<std::string> privateDependencies;
 
+        std::vector<std::string> fileToIgnore;
+
         std::vector<std::filesystem::path> additionalLibrariePaths;
         std::vector<std::string> librariesToLink;
         std::vector<std::string> sharedLibrariesToLink;
