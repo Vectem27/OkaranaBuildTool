@@ -146,19 +146,22 @@ void AppUnitCompiler::CompileModule(
         .bCompileForSharedUnit = bCompileForSharedUnit
     };
 
-    fs::path codeRoot = modRules.rootDir / modRules.codeDir;
-    if (!fs::is_directory(codeRoot))
-        return;
-
-    for (const auto& entry : fs::recursive_directory_iterator(codeRoot))
+    for (const auto& codeDir : modRules.codeDirectories)
     {
-        if (entry.is_regular_file())
+        fs::path codeRoot = modRules.rootDir / codeDir;
+        if (!fs::is_directory(codeRoot))
+            continue;
+
+        for (const auto& entry : fs::recursive_directory_iterator(codeRoot))
         {
-            auto path = entry.path();
-            if (path.extension() == ".c")
-                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (path.stem().string() + ".o"), "C");
-            else if (path.extension() == ".cpp")
-                compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (path.stem().string() + ".o"), "CPP");
+            if (entry.is_regular_file())
+            {
+                auto path = entry.path();
+                if (path.extension() == ".c")
+                    compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (path.stem().string() + ".o"), "C");
+                else if (path.extension() == ".cpp")
+                    compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (path.stem().string() + ".o"), "CPP");
+            }
         }
     }
 
@@ -209,16 +212,31 @@ void AppUnitCompiler::AddModuleInclude(
     addedModules.insert(modName);
 
     auto modRules = moduleManager.GetModuleRules(modName);
-    fs::path codeRoot = modRules.rootDir / modRules.codeDir;
 
-    for (const auto& incPath : modRules.publicIncludePaths)
-        includes.insert(codeRoot / incPath);
-
-    if (bAddPrivate)
+    for (const auto& codeDir : modRules.codeDirectories)
     {
-        for (const auto& incPath : modRules.privateIncludePaths)
+        fs::path codeRoot = modRules.rootDir / codeDir;
+        if (!fs::exists(codeRoot))
+            continue;
+
+        for (const auto& incPath : modRules.publicIncludePaths)
+        {
+            if (!fs::exists(codeRoot / incPath))
+                continue;
             includes.insert(codeRoot / incPath);
+        }
+
+        if (bAddPrivate)
+        {
+            for (const auto& incPath : modRules.privateIncludePaths)
+            {
+                if (!fs::exists(codeRoot / incPath))
+                    continue;
+                includes.insert(codeRoot / incPath);
+            }
+        }
     }
+
 
     for (const auto& modDep : modRules.publicDependencies)
         AddModuleInclude(addedModules, includes, moduleManager, modDep, bRecursive);

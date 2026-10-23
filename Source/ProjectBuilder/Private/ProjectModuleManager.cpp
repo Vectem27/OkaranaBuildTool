@@ -82,7 +82,7 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     const std::string MODULE_PRIVATE_INC_FIELD = "PrivateIncludes";
     const std::string MODULE_PUBLIC_DEP_FIELD = "PublicDependencies";
     const std::string MODULE_PRIVATE_DEP_FIELD = "PrivateDependencies";
-    const std::string MODULE_CODE_DIR_FIELD = "CodeDirectory";
+    const std::string MODULE_CODE_DIRS_FIELD = "CodeDirectories";
     const std::string MODULE_LIBRARIES_FIELD = "Libraries";
     const std::string MODULE_SHARED_LIBRARIES_FIELD = "SharedLibraries";
     const std::string MODULE_LIBRARIES_PATH_FIELD = "LibraryPaths";
@@ -147,7 +147,9 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
 
     ConfigTable moduleField = configReader->GetField(moduleRulesFieldName).GetAsTable();
 
-    result.codeDir = moduleField.GetField(MODULE_CODE_DIR_FIELD).GetAsString();
+    moduleField.GetField(MODULE_CODE_DIRS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& codeDir){
+        result.codeDirectories.push_back(codeDir.GetAsString());
+    });
 
     moduleField.GetField(MODULE_PUBLIC_INC_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& inc){
         result.publicIncludePaths.push_back(inc.GetAsString());

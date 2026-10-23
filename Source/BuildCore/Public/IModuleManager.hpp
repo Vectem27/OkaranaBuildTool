@@ -13,7 +13,7 @@ namespace OBT
         std::string name;
 
         std::filesystem::path rootDir;
-        std::filesystem::path codeDir;
+        std::vector<std::filesystem::path> codeDirectories;
         
         std::vector<std::string> publicIncludePaths;
         std::vector<std::string> privateIncludePaths;

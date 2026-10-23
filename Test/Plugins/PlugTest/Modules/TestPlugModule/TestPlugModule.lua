@@ -5,5 +5,5 @@ TestPlugModuleRules = {
     PublicDependencies = {};
     PrivateDependencies = {};
 
-    CodeDirectory = "Source";
+    CodeDirectories = { "Source" };
 }
