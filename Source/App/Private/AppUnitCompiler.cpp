@@ -106,6 +106,8 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
             linkInfo.optimisationLevelOverride = value;
         else if (name == "AddDebugInfo")
             linkInfo.addDebugInfo = value == "true";
+        else if (name == "AdditionalInformation")
+            linkInfo.additionalInformation.emplace_back(name, value);
         else
             linkInfo.additionalInformation.emplace_back(name, value);
     }
@@ -185,6 +187,8 @@ void AppUnitCompiler::CompileModule(
             compInfo.floatingPointModelOverride = value;
         else if (name == "AddDebugInfo")
             compInfo.addDebugInfo = value == "true";
+        else if (name == "AdditionalInformation")
+            compInfo.additionalInformation.emplace_back(name, value);
         else
             compInfo.additionalInformation.emplace_back(name, value);
     }

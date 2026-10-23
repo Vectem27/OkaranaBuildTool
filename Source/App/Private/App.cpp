@@ -94,7 +94,9 @@ void App::Build(const AppBuildData& buildData)
     OBT::LuaToolchainSelector tcSelector(
         OBT::GetToolchainPath() / "CommandScript",
         OBT::GetToolchainPath() / "Selection",
-        OBT::GetToolchainPath() / "DefaultSelector.lua");
+        OBT::GetToolchainPath() / "default-selector.lua",
+        OBT::GetToolchainPath() / "CommandScript/common.lua"
+    );
 
     auto modCompiler = std::make_unique<OBT::ProjectLuaModuleCompiler>(tcSelector);
     auto linker = std::make_unique<OBT::ProjectLuaUnitLinker>(tcSelector);

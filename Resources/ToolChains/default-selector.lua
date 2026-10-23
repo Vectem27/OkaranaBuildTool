@@ -18,6 +18,9 @@ local scriptPath = source:sub(2):match("^(.*[\\/])") or ""
 package.path = scriptPath .. "?.lua;" .. package.path
 
 function GetDefaultToolchain(Inputs)
+    local clang_gnu = require("Selection.clang-gnu")
+    local clang_llvm = require("Selection.clang-llvm")
+    local gcc_gnu = require("Selection.gcc-gnu")
 
     if Inputs.TargetOs == "Windows" then
         local msvc = require("Selection.msvc")
@@ -26,10 +29,22 @@ function GetDefaultToolchain(Inputs)
             return "msvc"
         end
 
-        return "clang"
+        if clang_llvm.CanSelectToolChain(Inputs) then
+            return "clang-llvm"
+        end
+
+        if clang_gnu.CanSelectToolChain(Inputs) then
+            return "clang-gnu"
+        end
     else
-        return "clang"
+        if clang_llvm.CanSelectToolChain(Inputs) then
+            return "clang-llvm"
+        end
+
+        if clang_gnu.CanSelectToolChain(Inputs) then
+            return "clang-gnu"
+        end
     end
 
-    return ""
+    return "n"
 end

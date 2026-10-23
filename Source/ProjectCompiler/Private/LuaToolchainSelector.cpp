@@ -42,7 +42,18 @@ static sol::table ToolchainInputToSolTable(sol::state& lua, const TCInput& toolc
     return std::move(input);
 }
 
-std::filesystem::path LuaToolchainSelector::GetDefaultCommandScript(const TCInput& toolchainInput) const
+std::string ToString(ToolchainCmdType type)
+{
+    switch (type)
+    {
+        case ToolchainCmdType::Compile: return "Compile";
+        case ToolchainCmdType::Archive: return "Archive";
+        case ToolchainCmdType::Link: return "Link";
+        default: return "";
+    }
+}
+
+std::filesystem::path LuaToolchainSelector::GetDefaultCommandScript(const TCInput& toolchainInput, ToolchainCmdType type) const
 {
     if (!std::filesystem::is_regular_file(defaultSelectorScript))
         throw CompilationException("Failed to found : " + defaultSelectorScript.string());
@@ -74,10 +85,10 @@ std::filesystem::path LuaToolchainSelector::GetDefaultCommandScript(const TCInpu
 
     std::string toolchain = result;
 
-    return GetCommandScript(toolchain, toolchainInput);
+    return GetCommandScript(toolchain, toolchainInput, type);
 }
 
-std::filesystem::path LuaToolchainSelector::GetCommandScript(const std::string& toolchainName, const TCInput& toolchainInput) const
+std::filesystem::path LuaToolchainSelector::GetCommandScript(const std::string& toolchainName, const TCInput& toolchainInput, ToolchainCmdType type) const
 {
     std::filesystem::path selectorFile = toolchainSelectionDirectory / (toolchainName + ".lua");
 
@@ -121,7 +132,7 @@ std::filesystem::path LuaToolchainSelector::GetCommandScript(const std::string& 
 
     // Get Command script file
 
-    sol::protected_function_result result = SelectToolChain(input);
+    sol::protected_function_result result = SelectToolChain(input, ToString(type));
 
     if (!result.valid())
     {

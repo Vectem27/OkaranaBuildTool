@@ -107,6 +107,9 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
 
     configReader->GetField(targetConfig.GetRealTargetRulesFieldName(unitInfo.targetName))
         .GetAsTable().Each([&result, &unitName = unitInfo.unitName](const std::string& name, ConfigField& field) {
+            if (field.GetType() == ConfigFieldType::TABLE)
+                return;
+
             if (field.GetType() == ConfigFieldType::STRING)
                 result.target.targetProperties[name] = field.GetAsString();
             else if (field.GetType() == ConfigFieldType::FLOAT)

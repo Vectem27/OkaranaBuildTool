@@ -23,10 +23,14 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
     };
 
     std::filesystem::path commandsScript;
+    std::filesystem::path commonScript;
+
+    commonScript = toolChainSelector.GetCommonScript();
+
     if (!info.unitLinkToolchainOverride.empty())
-        commandsScript = toolChainSelector.GetCommandScript(info.unitLinkToolchainOverride, tcInputs);
+        commandsScript = toolChainSelector.GetCommandScript(info.unitLinkToolchainOverride, tcInputs, ToolchainCmdType::Link);
     else
-        commandsScript = toolChainSelector.GetDefaultCommandScript(tcInputs);
+        commandsScript = toolChainSelector.GetDefaultCommandScript(tcInputs, ToolchainCmdType::Link);
 
     if (commandsScript.empty())
         throw CompilationException("Failed choose the toolchain command script");
@@ -34,14 +38,22 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
     if (!std::filesystem::is_regular_file(commandsScript))
         throw CompilationException("Failed to find the toolchain command script");
 
+    if (!std::filesystem::is_regular_file(commonScript))
+        throw CompilationException("Failed to find the common toolchain script");
+
     sol::state lua;
     lua.open_libraries(
         sol::lib::base,
         sol::lib::table,
         sol::lib::string,
-        sol::lib::math
+        sol::lib::math,
+        sol::lib::io,
+        sol::lib::os,
+        sol::lib::debug,
+        sol::lib::package
     );
 
+    lua.safe_script_file(commonScript.string());
     lua.safe_script_file(commandsScript.string());
     sol::protected_function GetLinkCmd = lua["CreateLinkCmd"];
 
@@ -98,7 +110,12 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
         sharedLibs.add(lib);
     input["SharedLibs"] = sharedLibs;
 
-    
+    sol::table additionalInformation = lua.create_table();
+    for (const auto& [key, value] : info.additionalInformation)
+    {
+        additionalInformation[key] = value;
+    }
+    input["AdditionalInformation"] = additionalInformation;
 
 
     sol::protected_function_result result = GetLinkCmd(input);

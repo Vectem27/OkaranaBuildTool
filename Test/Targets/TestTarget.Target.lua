@@ -4,4 +4,8 @@ TestTargetRules = {
     OptimisationLevel = "None",
     FloatingPointModel = "Precise",
     AddDebugInfo = true,
+
+    AdditionalInformation = {
+        Subsystem = "CONSOLE"
+    },
 }
