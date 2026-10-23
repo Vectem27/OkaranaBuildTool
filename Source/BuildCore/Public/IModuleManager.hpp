@@ -12,6 +12,8 @@ namespace OBT
     {
         std::string name;
 
+        std::string unitName;
+
         std::filesystem::path rootDir;
         std::vector<std::filesystem::path> codeDirectories;
         

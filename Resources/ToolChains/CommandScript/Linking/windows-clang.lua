@@ -34,7 +34,7 @@ function CreateLinkCmd(Inputs)
             if libInfos.ExportAll then
                 Command = Command .. '-Wl,/WHOLEARCHIVE:"' .. lib .. '.lib" '
             else
-                Command = Command .. '"' .. lib .. '.lib" '
+                Command = Command .. '"' .. libInfos.Directory .. "/" .. lib .. '.lib" '
             end
         end
     end

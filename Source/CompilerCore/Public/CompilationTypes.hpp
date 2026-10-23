@@ -62,6 +62,7 @@ namespace OBT
     struct LibInfo
     {
         bool bExportAll;
+        std::filesystem::path directory;
     };
     struct UnitLinkInfo
     {

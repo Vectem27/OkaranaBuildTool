@@ -95,7 +95,8 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
             if (modManager.GetModuleNames().contains(lib))
                 bExportAll = modManager.GetModuleRules(lib).bExportAll;
 
-            newLibGroup.emplace_back(lib, OBT::LibInfo{bExportAll});
+            fs::path directory = unitManager.GetUnitRules(modManager.GetModuleRules(lib).unitName).GetBuildDirectory() / MOD_REL_OUT_PATH / "lib";
+            newLibGroup.emplace_back(lib, OBT::LibInfo{bExportAll, directory});
         }
         linkInfo.libGroups.emplace_back(std::move(newLibGroup));
     }

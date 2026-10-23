@@ -93,6 +93,7 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
 
     ModuleRules result;
     result.name = moduleName;
+    result.unitName = unitRules.name;
 
     auto configReader = std::unique_ptr<IConfigReader>(configReaderFactory.CreateConfigReader());
 

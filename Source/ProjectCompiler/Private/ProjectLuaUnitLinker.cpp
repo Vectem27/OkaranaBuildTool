@@ -98,6 +98,7 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
         {
             sol::table libInfoTable = lua.create_table();
             libInfoTable["ExportAll"] = libInfo.bExportAll;
+            libInfoTable["Directory"] = libInfo.directory.string();
 
             libGroup[lib] = libInfoTable;
         }
