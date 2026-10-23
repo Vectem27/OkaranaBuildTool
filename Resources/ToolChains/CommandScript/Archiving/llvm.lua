@@ -6,7 +6,9 @@ function CreateArchiveCmd(Inputs)
             .. Quote(Inputs.OutDir .. "/" .. Inputs.Library .. ".lib")
             .. " "
     else
-        Command = "llvm-ar rcDs " .. Quote(Inputs.OutDir .. "/lib" .. Inputs.Library .. ".a ")
+        Command = "llvm-ar rcDs "
+            .. Quote(Inputs.OutDir .. "/lib" .. Inputs.Library .. ".a")
+            .. " "
     end
 
     for _, Value in ipairs(Inputs.Objects) do
