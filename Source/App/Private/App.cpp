@@ -143,6 +143,9 @@ void App::Build(const AppBuildData& buildData)
     for (const auto& dir : unitSharedLibToCopy)
     {
         fs::path dest = buildOutput / dir.filename();
+        if (!fs::exists(dest))
+            fs::create_directories(dest.parent_path());
+
         fs::copy_file(dir, dest, fs::copy_options::overwrite_existing);
     }
 
