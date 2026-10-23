@@ -45,6 +45,8 @@ function CreateLinkCmd(Inputs)
 
     if  type(Inputs.AdditionalInformation.Subsystem) == "string" and Inputs.AdditionalInformation.Subsystem ~= "" then
         Command = Command .. "-Wl,/SUBSYSTEM:" .. Inputs.AdditionalInformation.Subsystem .. " "
+    else
+        Command = Command .. "-Wl,/SUBSYSTEM:CONSOLE "
     end
 
     if Inputs.LinkType == "Shared" then
