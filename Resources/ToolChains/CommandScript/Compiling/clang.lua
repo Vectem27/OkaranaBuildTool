@@ -1,9 +1,7 @@
 dofile(scriptPath .. "clang-common.lua")
 
-function CreateCompilationOptimisationOptions(bDebug, OptiLvl, FloatModel, bShared)
+function CreateCompilationOptimisationOptions(bDebug, OptiLvl, FloatModel)
     local Opt = bDebug and "-g " or ""
-
-    Opt = Opt .. (bShared and "-fPIC " or "")
 
     if FloatModel == "Fast" then
         Opt = Opt .. "-ffast-math "   
@@ -29,9 +27,11 @@ end
 function CreateCompileCmd(Inputs)
     local Command = GetCompilationCmd(Inputs.Language, Inputs.Standard) 
         .. CreateTargetOption(Inputs.System, Inputs.Architecture, Inputs.Environment, Inputs.Cpu) 
-        .. CreateCompilationOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.FloatingPoint, Inputs.Shared)
+        .. CreateCompilationOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.FloatingPoint)
 
-    Command = Command .. (Inputs.Shared and "-fPIC " or "")
+    if Inputs.Shared and Inputs.System ~= "Windows" then
+        Command = Command .. "-fPIC "
+    end
     Command = Command .. "-MMD -MF " .. Inputs.OutFile .. ".dep "
 
     for index, value in pairs(Inputs.Definitions) do
