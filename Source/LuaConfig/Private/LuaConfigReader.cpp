@@ -44,3 +44,10 @@ ConfigField& LuaConfigReader::SetField(const std::string& fieldName, const Confi
     auto [it, inserted] = fields.insert_or_assign(fieldName, field);
     return it->second;
 }
+
+void LuaConfigReader::AddField(const std::string& fieldName, const ConfigField& field)
+{
+    InjectField(*lua, fieldName, field);
+    SetField(fieldName, field);
+}
+

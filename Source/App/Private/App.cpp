@@ -18,6 +18,7 @@
 #include "ProjectLuaUnitLinker.hpp"
 #include "ProjectUnitsManager.hpp"
 #include "ProjectModuleManager.hpp"
+#include "ConfigField.hpp"
 
 #define fs std::filesystem
 
@@ -39,7 +40,20 @@ void App::Build(const AppBuildData& buildData)
 
     std::cout << "\n=====================================================\n\n" << std::flush;
 
-    std::unique_ptr<OBT::IConfigReaderFactory> luaConfigReaderFactory = std::make_unique<OBT::LuaConfigReaderFactory>();
+    std::unique_ptr<OBT::LuaConfigReaderFactory> luaConfigReaderFactory = std::make_unique<OBT::LuaConfigReaderFactory>();
+
+    luaConfigReaderFactory->AddFieldsToAddByDefault("OBT_VERSION", OBT::ConfigField((uint8_t)OBT_MAJOR_VERSION << 16 | (uint8_t)OBT_MINOR_VERSION << 8 | (uint8_t)OBT_PATCH_VERSION));
+    luaConfigReaderFactory->AddFieldsToAddByDefault("OBT_MAJOR_VERSION", OBT::ConfigField((uint8_t)OBT_MAJOR_VERSION));
+    luaConfigReaderFactory->AddFieldsToAddByDefault("OBT_MINOR_VERSION", OBT::ConfigField((uint8_t)OBT_MINOR_VERSION));
+    luaConfigReaderFactory->AddFieldsToAddByDefault("OBT_PATCH_VERSION", OBT::ConfigField((uint8_t)OBT_PATCH_VERSION));
+
+    luaConfigReaderFactory->AddFieldsToAddByDefault("UnitName", OBT::ConfigField(buildData.unitName));
+
+    luaConfigReaderFactory->AddFieldsToAddByDefault("System", OBT::ConfigField(buildData.osTarget));
+    luaConfigReaderFactory->AddFieldsToAddByDefault("Architecture", OBT::ConfigField(buildData.cpuArchitectureTarget));
+    luaConfigReaderFactory->AddFieldsToAddByDefault("Environment", OBT::ConfigField(buildData.envTarget));
+    luaConfigReaderFactory->AddFieldsToAddByDefault("Cpu", OBT::ConfigField(buildData.cpuArchitectureTarget));
+
 
     OBT::ProjectBuildConfigManager buildConfigManager(*luaConfigReaderFactory, buildData.configFile);
 

@@ -5,6 +5,14 @@ project(OkaranaBuildTool
     LANGUAGES C CXX
 )
 
+set(MAJOR_VERSION 0)
+set(MINOR_VERSION 1)
+set(PATCH_VERSION 0)
+
+add_compile_definitions(OBT_MAJOR_VERSION=${MAJOR_VERSION})
+add_compile_definitions(OBT_MINOR_VERSION=${MINOR_VERSION})
+add_compile_definitions(OBT_PATCH_VERSION=${PATCH_VERSION})
+
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_CXX_STANDARD 20)
