@@ -14,12 +14,53 @@
 #include "Process.hpp"
 
 #include <future>
+#include <vector>
 
 #include "ProjectLuaCompilationOptimizer.hpp"
 #include "CompileCommandManager.hpp"
-
+#include <fstream>
+#include <unordered_set>
 
 using namespace OBT;
+
+#define fs std::filesystem
+
+void UpdateArchiveInfo(fs::path archiInfoFile, const std::vector<std::string>& objectFiles) 
+{
+    if (!fs::exists(archiInfoFile))
+        fs::create_directories(archiInfoFile.parent_path());
+
+    std::ofstream file(archiInfoFile, std::ios::trunc);
+    if (!file.is_open())
+        return;
+
+    for (const auto& objectFile : objectFiles)
+        file << objectFile << std::endl;
+
+    file.close();
+}
+
+std::vector<std::string> GetArchiveInfoObjects(fs::path archiInfoFile)
+{
+    std::vector<std::string> objectFiles;
+
+    if (!fs::is_regular_file(archiInfoFile))
+        return objectFiles;
+
+    std::ifstream file(archiInfoFile);
+    if (!file.is_open())
+        return objectFiles;
+
+    std::string line;
+    while (std::getline(file, line))
+    {
+        if (!line.empty())
+            objectFiles.push_back(line);
+    }
+    file.close();
+
+    return objectFiles;
+}
 
 void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) const
 {
@@ -33,9 +74,9 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         .language = info.moduleLangType
     };
 
-    std::filesystem::path compileScript;
-    std::filesystem::path archiveScript;
-    std::filesystem::path commonScript;
+    fs::path compileScript;
+    fs::path archiveScript;
+    fs::path commonScript;
 
     commonScript = toolChainSelector.GetCommonScript();
 
@@ -52,12 +93,12 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
     if (compileScript.empty() || archiveScript.empty())
         throw CompilationException("Failed choose the toolchain command script");
 
-    if (!std::filesystem::is_regular_file(compileScript))
+    if (!fs::is_regular_file(compileScript))
         throw CompilationException("Failed to find the compile command script");
-    if (!std::filesystem::is_regular_file(archiveScript))
+    if (!fs::is_regular_file(archiveScript))
         throw CompilationException("Failed to find the archive command script");
 
-    if (!std::filesystem::is_regular_file(commonScript))
+    if (!fs::is_regular_file(commonScript))
         throw CompilationException("Failed to find the common toolchain script");
 
     sol::state luaCompile, luaArchive;
@@ -90,7 +131,8 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
     luaArchive.safe_script_file(commonScript.string());
     luaArchive.safe_script_file(archiveScript.string());
-    sol::protected_function GetArchiveCmd = luaArchive["CreateArchiveCmd"];
+    sol::protected_function GetCreateArchiveCmd = luaArchive["CreateArchiveCmd"];
+    sol::protected_function GetRemoveArchiveObjectsCmd = luaArchive["RemoveArchiveObjectsCmd"];
 
     sol::table input = luaCompile.create_table();
     input["Architecture"] = info.target.cpuArchitecture;
@@ -145,12 +187,13 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
     for (const auto& fileInfo : info.filesToCompile)
     {
+        std::filesystem::path outputFilePath = info.objectOutputDir / fileInfo.outputFileName;
         input["Language"] = fileInfo.language;
         input["InFile"] = fileInfo.inputFilePath.string();
-        input["OutFile"] = fileInfo.outputFilePath.string();
+        input["OutFile"] = outputFilePath.string();
 
-        if(!std::filesystem::exists(fileInfo.outputFilePath.parent_path()))
-            std::filesystem::create_directories(fileInfo.outputFilePath.parent_path());
+        if(!fs::exists(outputFilePath.parent_path()))
+            fs::create_directories(outputFilePath.parent_path());
 
         std::cout << "    Compiling : " << fileInfo.inputFilePath << std::endl;
         sol::protected_function_result result = GetCompileCmd(input);
@@ -166,7 +209,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
         FileOptInfo fileOptInfo{
             .inFile = fileInfo.inputFilePath,
-            .outFile = fileInfo.outputFilePath,
+            .outFile = outputFilePath,
             .compileOptions = cmd
         };
 
@@ -180,7 +223,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
         filesToUpdate.push_back(std::make_tuple(fileInfo, fileOptInfo, true));
 
-        objects.add(fileInfo.outputFilePath.string());
+        objects.add(outputFilePath.string());
         
         futuresCompilations.emplace_back(std::async(
             std::launch::async,
@@ -203,7 +246,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
     for (auto& [fileInfo, fileOptInfo, bHasChanged] : filesToUpdate)
     {
-        sol::protected_function_result result = GetDependencies(fileInfo.outputFilePath.string());
+        sol::protected_function_result result = GetDependencies(fileOptInfo.outFile.string());
         if (!result.valid())
             continue;
             
@@ -218,9 +261,91 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
             continue;
 
         this->commandManager->AddCommand({
-            std::filesystem::absolute("."), fileInfo.inputFilePath, fileOptInfo.compileOptions
+            fs::absolute("."), fileInfo.inputFilePath, fileOptInfo.compileOptions
         });
     }
+
+
+
+
+
+    fs::path archiveInfoPath = info.outputDir / (info.moduleName + ".meta");
+
+    std::vector<std::string> oldObjectFiles = GetArchiveInfoObjects(archiveInfoPath.string());
+    std::vector<std::string> newObjectFiles;
+
+    // Check removed archive objects
+
+    for (const auto& fileInfo : info.filesToCompile)
+    {
+        std::string objectFile = (info.objectOutputDir / fileInfo.outputFileName).filename().string();
+        newObjectFiles.push_back(objectFile);
+    }
+
+
+    // Get removed objects
+    std::unordered_set<std::string> removedObjectSet;
+
+    std::sort(oldObjectFiles.begin(), oldObjectFiles.end());
+    std::sort(newObjectFiles.begin(), newObjectFiles.end());
+
+    std::set_difference(
+        oldObjectFiles.begin(), oldObjectFiles.end(),
+        newObjectFiles.begin(), newObjectFiles.end(),
+        std::inserter(removedObjectSet, removedObjectSet.end())
+    );
+
+    // Update archive info
+
+
+    UpdateArchiveInfo(archiveInfoPath.string(), newObjectFiles);
+
+    // Remove archive objects
+    if (!removedObjectSet.empty())
+    {
+        sol::table removedArchiveInputs = luaArchive.create_table();
+        removedArchiveInputs["OutDir"] = info.outputDir.string();
+        removedArchiveInputs["Library"] = info.moduleName;
+            
+        removedArchiveInputs["Architecture"] = info.target.cpuArchitecture;
+        removedArchiveInputs["Environment"] = info.target.env;
+        removedArchiveInputs["System"] = info.target.operatingSystem;
+        removedArchiveInputs["Cpu"] = info.target.cpu;
+
+        sol::table removedObjectsTable = luaCompile.create_table();
+        for (const auto& objectFile : removedObjectSet)
+        {
+            removedObjectsTable.add((info.objectOutputDir / objectFile).string());
+            for (const fs::directory_entry& Entry : fs::directory_iterator(info.objectOutputDir))
+            {
+                if (!Entry.is_regular_file())
+                    continue;
+                if (Entry.path().filename() == objectFile || Entry.path().stem() == objectFile)
+                    fs::remove(Entry.path());
+            }
+        }
+
+        removedArchiveInputs["Objects"] = removedObjectsTable;
+
+        sol::protected_function_result removeObjectsResult = GetRemoveArchiveObjectsCmd(removedArchiveInputs);
+
+        if (!removeObjectsResult.valid())
+        {
+            sol::error error = removeObjectsResult;
+            throw CompilationException(std::string("Lua error: ") + error.what());
+        }
+
+        std::string removeObjectsCmd = removeObjectsResult;
+        std::cout << "    Command : " << removeObjectsCmd << std::endl;
+
+        if(Process::Execute(removeObjectsCmd) != EXIT_SUCCESS)
+            throw CompilationException("Failed to archive module : " + info.moduleName);
+
+    }
+
+
+        
+    // Archive objects
 
     if (!bCanArchive)
         throw CompilationException("Failed to compile module : " + info.moduleName);
@@ -243,10 +368,10 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
     }
     archiveInputs["AdditionalInformation"] = arAdditionalInformation;
 
-    if (!std::filesystem::exists(info.outputDir))
-        std::filesystem::create_directories(info.outputDir);
+    if (!fs::exists(info.outputDir))
+        fs::create_directories(info.outputDir);
 
-    sol::protected_function_result result = GetArchiveCmd(archiveInputs);
+    sol::protected_function_result result = GetCreateArchiveCmd(archiveInputs);
 
     if (!result.valid())
     {

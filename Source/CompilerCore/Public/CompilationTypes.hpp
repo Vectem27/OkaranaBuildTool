@@ -11,7 +11,7 @@ namespace OBT
     struct FileCompilationInfo
     {
         std::filesystem::path inputFilePath;
-        std::filesystem::path outputFilePath;
+        std::filesystem::path outputFileName;
         std::string language;
     };
 
@@ -27,6 +27,7 @@ namespace OBT
     {
         std::string moduleName;
         std::filesystem::path outputDir;
+        std::filesystem::path objectOutputDir;
 
         CompilationTargetInfo target;
 

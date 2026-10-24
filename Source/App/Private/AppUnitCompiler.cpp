@@ -185,6 +185,7 @@ void AppUnitCompiler::CompileModule(
     OBT::ModuleCompilationInfo compInfo{
         .moduleName = modName,
         .outputDir = buildOutputDir / "lib",
+        .objectOutputDir = buildOutputDir / "obj" / modName,
         .target = {target.system, target.cpuArchitecture, target.cpu, target.environment},
         .pchPath = {},
         .filesToCompile = {},
@@ -226,9 +227,9 @@ void AppUnitCompiler::CompileModule(
                     continue;
 
                 if (path.extension() == ".c")
-                    compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (path.stem().string() + ".o"), "C");
+                    compInfo.filesToCompile.emplace_back(path, path.stem().string() + ".o", "C");
                 else if (path.extension() == ".cpp")
-                    compInfo.filesToCompile.emplace_back(path, buildOutputDir / "obj" / modName / (path.stem().string() + ".o"), "CPP");
+                    compInfo.filesToCompile.emplace_back(path, path.stem().string() + ".o", "CPP");
             }
         }
     }
