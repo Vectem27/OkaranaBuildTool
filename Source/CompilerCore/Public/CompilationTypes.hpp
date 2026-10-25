@@ -27,6 +27,7 @@ namespace OBT
     {
         std::string moduleName;
         std::filesystem::path outputDir;
+        std::filesystem::path libOutputDir;
         std::filesystem::path objectOutputDir;
 
         CompilationTargetInfo target;
@@ -48,7 +49,7 @@ namespace OBT
         std::vector<std::pair<std::string, std::string>> additionalInformation; // Key-value
 
         std::string moduleLangType;
-        std::string moduleLangTypeToolchainOverride;
+        std::string toolchainOverride;
 
         bool addDebugInfo;
         bool bCompileForSharedUnit;
@@ -78,12 +79,12 @@ namespace OBT
         std::vector<std::string> sharedLibs;
 
         std::vector<std::filesystem::path> runPaths;
+        std::string toolchainOverride;
 
         bool addDebugInfo;
         LinkType linkType; 
 
         std::vector<std::pair<std::string, std::string>> additionalInformation; // Key-value
 
-        std::string unitLinkToolchainOverride;
     };
 }

@@ -7,7 +7,6 @@
 #include "IUnitManager.hpp"
 #include "ProjectDependencyScheduler.hpp"
 
-
 #include <filesystem>
 #include <iostream>
 #include <unordered_set>
@@ -85,26 +84,22 @@ AppUnitCompiler::AppUnitCompiler(
 
 void AppUnitCompiler::CompileUnit(const std::string& unitName)
 {
-    const fs::path MOD_REL_OUT_PATH = "ModuleLibs";
 
     const OBT::UnitRules unitRules = unitManager.GetUnitRules(unitName);
     const OBT::UnitConfig unitConfig = configManager.GetUnitConfig(unitRules.unitType);
 
-    const fs::path& buildOutput = unitManager.GetUnitRules(unitName).GetBuildDirectory();
-
-
-    const fs::path moduleBuildOutputDir = buildOutput / MOD_REL_OUT_PATH;
-    if(!fs::exists(moduleBuildOutputDir))
-        fs::create_directories(moduleBuildOutputDir);
+    const fs::path& buildOutput = unitRules.GetBuildDirectory();
 
     for(const auto& [modName, _] : unitRules.modules)
-        CompileModule(modCompiler, modManager, unitRules.target, moduleBuildOutputDir, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);
+        CompileModule(modCompiler, modManager, unitRules.target, buildOutput, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);
     
     if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
     {
         std::cout << "Finished" << std::endl;
         return;
     }
+
+    const fs::path moduleBuildOutputDir = buildOutput / MOD_REL_OUT_PATH;
 
     OBT::UnitLinkInfo linkInfo {
         .unitName = unitName,
@@ -115,6 +110,7 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
         .libGroups = {},
         .sharedLibs = {},
         .runPaths = {}, // TODO: Add run paths into BuildConfig.lua
+        .toolchainOverride = unitRules.target.toolchain,
         .addDebugInfo = false,
         .linkType = OBT::LinkType::EXECUTABLE,
         .additionalInformation = {}
@@ -151,7 +147,6 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
             if (modManager.GetModuleNames().contains(lib))
                 bExportAll = modManager.GetModuleRules(lib).bExportAll;
 
-            //fs::path directory = unitManager.GetUnitRules(modManager.GetModuleRules(lib).unitName).GetBuildDirectory() / MOD_REL_OUT_PATH / "lib";
             newLibGroup.emplace_back(lib, OBT::LibInfo{bExportAll/*, directory*/});
         }
         linkInfo.libGroups.emplace_back(std::move(newLibGroup));
@@ -180,12 +175,17 @@ void AppUnitCompiler::CompileModule(
     const OBT::IModuleManager& moduleManager, OBT::TargetInfo target,
     const fs::path& buildOutputDir, const std::string& modName, bool bCompileForSharedUnit)
 {
+    const fs::path moduleBuildOutputDir = buildOutputDir / MOD_REL_OUT_PATH;
+    
+    if(!fs::exists(moduleBuildOutputDir))
+        fs::create_directories(moduleBuildOutputDir);
 
     auto modRules = moduleManager.GetModuleRules(modName);
     OBT::ModuleCompilationInfo compInfo{
         .moduleName = modName,
-        .outputDir = buildOutputDir / "lib",
-        .objectOutputDir = buildOutputDir / "obj" / modName,
+        .outputDir = buildOutputDir,
+        .libOutputDir = moduleBuildOutputDir / "lib",
+        .objectOutputDir = moduleBuildOutputDir / "obj" / modName,
         .target = {target.system, target.cpuArchitecture, target.cpu, target.environment},
         .pchPath = {},
         .filesToCompile = {},
@@ -199,7 +199,7 @@ void AppUnitCompiler::CompileModule(
         .undefinitions = {},
         .additionalInformation = {},
         .moduleLangType = "C/CPP",
-        .moduleLangTypeToolchainOverride = "",
+        .toolchainOverride = target.toolchain,
         .addDebugInfo = false,
         .bCompileForSharedUnit = bCompileForSharedUnit
     };

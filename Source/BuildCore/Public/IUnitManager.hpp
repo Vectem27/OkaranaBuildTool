@@ -28,6 +28,8 @@ namespace OBT
         std::string environment;
         std::string cpu;
 
+        std::string toolchain;
+
         std::unordered_map<std::string, std::string> targetProperties;
     };
 
@@ -46,6 +48,12 @@ namespace OBT
         {
             return unitRootPath / "Build" / target.targetName / target.system / (target.cpuArchitecture + (!target.environment.empty() ? "-" + target.environment : ""));
         }
+
+        std::filesystem::path GetBuildMetaFile() const
+        {
+            return GetBuildDirectory() / "build.meta";
+        }
+
         std::string parentUnitName; // Optional, used for sub-units to reference their parent unit 
     };
 

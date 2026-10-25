@@ -10,6 +10,8 @@
 #include <string>
 #include <unordered_map>
 
+#include "MetaFileHelper.hpp"
+
 namespace fs = std::filesystem;
 
 static fs::path FindSubUnitDirectory(const fs::path& root, std::filesystem::path unitRulesFilePath)
@@ -127,6 +129,7 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
     result.target.cpuArchitecture = unitInfo.cpuArchitectureTarget;
     result.target.environment = unitInfo.environmentTarget;
     result.target.cpu = unitInfo.cpuTarget;
+    result.target.toolchain = unitInfo.toolchain;
 
     configReader->Read(result.unitRulesFilePath);
 
@@ -213,6 +216,7 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
             .cpuArchitectureTarget = unitInfo.cpuArchitectureTarget,
             .environmentTarget = unitInfo.environmentTarget,
             .cpuTarget = unitInfo.cpuTarget,
+            .toolchain = unitInfo.toolchain,
             .parentUnitName = unitInfo.unitName
         };
         managerUnitInfoToProcess[name] = subUnitInfo;
@@ -220,7 +224,11 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
     }
 
     result.parentUnitName = unitInfo.parentUnitName;
+
     unitsRules[result.name] = result;
+
+    if (result.parentUnitName.empty() && !CheckToolchainCompatibitity(result.name)) // Check toolchain compatibility for main units
+        throw BuildException("Toolchain compatibility check failed for main unit '" + result.name + "'");
 
     for(const auto& [name, data] : managerUnitInfoToProcess)
         ProcessUnit(data);
@@ -246,4 +254,35 @@ TargetConfig ProjectUnitsManager::GetUnitConfigTarget(const std::string& unitNam
     }
 
     return GetUnitConfigTarget(rules.parentUnitName);
+}
+
+bool ProjectUnitsManager::CheckToolchainCompatibitity(const std::string& unit) const
+{
+    UnitRules rules = GetUnitRules(unit);
+
+    unsigned int stopCount = 255;
+    while (!rules.parentUnitName.empty())
+    {
+        if (stopCount-- == 0)
+            throw BuildException("Toolchain compatibility check exceeded maximum depth for unit '" + unit + "'");
+
+        rules = GetUnitRules(rules.parentUnitName);
+    }
+
+    std::string currentToolchain = rules.target.toolchain;
+
+    std::filesystem::path buildMetaFile = rules.GetBuildMetaFile();
+    if (!std::filesystem::exists(buildMetaFile)) // No previous toolchain information available so assume compatibility (generally first build)
+        return true;
+
+    OBT::MetaFileHelper metaFileHelper(buildMetaFile);
+    std::string previousToolchain = metaFileHelper.GetMetaDataValue("TOOLCHAIN");
+
+    if (previousToolchain.empty() || currentToolchain.empty()) // No previous toolchain information available so assume compatibility
+        return true;
+    
+    if (previousToolchain != currentToolchain)
+        return false;
+
+    return true;
 }

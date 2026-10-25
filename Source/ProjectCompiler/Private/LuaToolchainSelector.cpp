@@ -53,7 +53,7 @@ std::string ToString(ToolchainCmdType type)
     }
 }
 
-std::filesystem::path LuaToolchainSelector::GetDefaultCommandScript(const TCInput& toolchainInput, ToolchainCmdType type) const
+std::string LuaToolchainSelector::GetDefaultToolchain(const TCInput& toolchainInput) const
 {
     if (!std::filesystem::is_regular_file(defaultSelectorScript))
         throw CompilationException("Failed to found : " + defaultSelectorScript.string());
@@ -83,9 +83,7 @@ std::filesystem::path LuaToolchainSelector::GetDefaultCommandScript(const TCInpu
         throw CompilationException(std::string("Lua error: ") + error.what());
     }
 
-    std::string toolchain = result;
-
-    return GetCommandScript(toolchain, toolchainInput, type);
+    return result;
 }
 
 std::filesystem::path LuaToolchainSelector::GetCommandScript(const std::string& toolchainName, const TCInput& toolchainInput, ToolchainCmdType type) const

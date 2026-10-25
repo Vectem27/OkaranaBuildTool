@@ -12,6 +12,7 @@
 #include "CompilationTypes.hpp"
 #include "LuaToolchainSelector.hpp"
 #include "Process.hpp"
+#include "MetaFileHelper.hpp"
 
 #include <future>
 #include <vector>
@@ -80,16 +81,24 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
     commonScript = toolChainSelector.GetCommonScript();
 
-    if (!info.moduleLangTypeToolchainOverride.empty())
-    {
-        compileScript = toolChainSelector.GetCommandScript(info.moduleLangTypeToolchainOverride, tcInputs, ToolchainCmdType::Compile);
-        archiveScript = toolChainSelector.GetCommandScript(info.moduleLangTypeToolchainOverride, tcInputs, ToolchainCmdType::Archive);
-    }
-    else
-    {
-        compileScript = toolChainSelector.GetDefaultCommandScript(tcInputs, ToolchainCmdType::Compile);
-        archiveScript = toolChainSelector.GetDefaultCommandScript(tcInputs, ToolchainCmdType::Archive);
-    }
+    MetaFileHelper metaFileHelper(info.outputDir / "build.meta", true);
+
+    std::string toolchainName = info.toolchainOverride;
+    if (toolchainName.empty())
+        toolchainName = metaFileHelper.GetMetaDataValue("TOOLCHAIN");
+    else if (toolchainName != metaFileHelper.GetMetaDataValue("TOOLCHAIN"))
+        throw CompilationException("Toolchain override does not match the one in the build meta file");
+
+
+    if (toolchainName.empty())
+        toolchainName = toolChainSelector.GetDefaultToolchain(tcInputs);
+
+    if (toolchainName.empty())
+        throw CompilationException("Failed to determine the toolchain");
+
+    compileScript = toolChainSelector.GetCommandScript(toolchainName, tcInputs, ToolchainCmdType::Compile);
+    archiveScript = toolChainSelector.GetCommandScript(toolchainName, tcInputs, ToolchainCmdType::Archive);
+    
     if (compileScript.empty() || archiveScript.empty())
         throw CompilationException("Failed choose the toolchain command script");
 
@@ -100,6 +109,9 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
     if (!fs::is_regular_file(commonScript))
         throw CompilationException("Failed to find the common toolchain script");
+
+    metaFileHelper.SetMetaDataValue("TOOLCHAIN", toolchainName);
+
 
     sol::state luaCompile, luaArchive;
     luaCompile.open_libraries(
@@ -269,7 +281,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
 
 
-    fs::path archiveInfoPath = info.outputDir / (info.moduleName + ".meta");
+    fs::path archiveInfoPath = info.libOutputDir / (info.moduleName + ".meta");
 
     std::vector<std::string> oldObjectFiles = GetArchiveInfoObjects(archiveInfoPath.string());
     std::vector<std::string> newObjectFiles;
@@ -304,7 +316,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
     if (!removedObjectSet.empty())
     {
         sol::table removedArchiveInputs = luaArchive.create_table();
-        removedArchiveInputs["OutDir"] = info.outputDir.string();
+        removedArchiveInputs["OutDir"] = info.libOutputDir.string();
         removedArchiveInputs["Library"] = info.moduleName;
             
         removedArchiveInputs["Architecture"] = info.target.cpuArchitecture;
@@ -352,7 +364,7 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
 
     std::cout << "Creating the library" << std::endl;
     sol::table archiveInputs = luaArchive.create_table();
-    archiveInputs["OutDir"] = info.outputDir.string();
+    archiveInputs["OutDir"] = info.libOutputDir.string();
     archiveInputs["Library"] = info.moduleName;
     archiveInputs["Objects"] = objects;
 
@@ -368,8 +380,8 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
     }
     archiveInputs["AdditionalInformation"] = arAdditionalInformation;
 
-    if (!fs::exists(info.outputDir))
-        fs::create_directories(info.outputDir);
+    if (!fs::exists(info.libOutputDir))
+        fs::create_directories(info.libOutputDir);
 
     sol::protected_function_result result = GetCreateArchiveCmd(archiveInputs);
 

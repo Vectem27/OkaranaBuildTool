@@ -74,7 +74,8 @@ void App::Build(const AppBuildData& buildData)
         .systemTarget = buildData.osTarget, // TODO: Define target triple dynamically + by the command
         .cpuArchitectureTarget = buildData.cpuArchitectureTarget,
         .environmentTarget = buildData.envTarget, 
-        .cpuTarget = buildData.cpuTarget
+        .cpuTarget = buildData.cpuTarget,
+        .toolchain = buildData.toolchain
     };
     OBT::ProjectUnitsManager unitManager(buildData.configFile, buildConfigManager, *luaConfigReaderFactory, mainUnitInfo);
 
@@ -89,10 +90,11 @@ void App::Build(const AppBuildData& buildData)
             .targetFilePath = targetFile,
             .targetName = depData.target,
             .unitRootPath = depData.rootPath,
-            .systemTarget = buildData.osTarget, // TODO: Define target triple dynamically + by the command
+            .systemTarget = buildData.osTarget,
             .cpuArchitectureTarget = buildData.cpuArchitectureTarget,
             .environmentTarget = buildData.envTarget, 
-            .cpuTarget = buildData.cpuTarget
+            .cpuTarget = buildData.cpuTarget,
+            .toolchain = buildData.toolchain // Useful for the toolchain compatibility check
         };
         unitManager.AddDependencyUnit(depUnitInfo);
     }   

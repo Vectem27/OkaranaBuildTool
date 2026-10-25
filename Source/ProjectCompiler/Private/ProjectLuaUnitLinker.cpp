@@ -2,6 +2,7 @@
 #include "CompilationException.hpp"
 #include "CompilationTypes.hpp"
 #include "FileHelper.hpp"
+#include "MetaFileHelper.hpp"
 #include "Process.hpp"
 #include <filesystem>
 #include <iostream>
@@ -27,10 +28,22 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
 
     commonScript = toolChainSelector.GetCommonScript();
 
-    if (!info.unitLinkToolchainOverride.empty())
-        commandsScript = toolChainSelector.GetCommandScript(info.unitLinkToolchainOverride, tcInputs, ToolchainCmdType::Link);
-    else
-        commandsScript = toolChainSelector.GetDefaultCommandScript(tcInputs, ToolchainCmdType::Link);
+    MetaFileHelper metaFileHelper(info.outputDir / "build.meta", true);
+
+
+    std::string toolchainName = info.toolchainOverride;
+    if (toolchainName.empty())
+        toolchainName = metaFileHelper.GetMetaDataValue("TOOLCHAIN");
+    else if (toolchainName != metaFileHelper.GetMetaDataValue("TOOLCHAIN"))
+        throw CompilationException("Toolchain override does not match the one in the build meta file");
+
+    if (toolchainName.empty())
+        toolchainName = toolChainSelector.GetDefaultToolchain(tcInputs);
+
+    if (toolchainName.empty())
+        throw CompilationException("Failed to determine the toolchain");
+
+    commandsScript = toolChainSelector.GetCommandScript(toolchainName, tcInputs, ToolchainCmdType::Link);
 
     if (commandsScript.empty())
         throw CompilationException("Failed choose the toolchain command script");
@@ -40,6 +53,8 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
 
     if (!std::filesystem::is_regular_file(commonScript))
         throw CompilationException("Failed to find the common toolchain script");
+    
+    metaFileHelper.SetMetaDataValue("TOOLCHAIN", toolchainName);
 
     sol::state lua;
     lua.open_libraries(

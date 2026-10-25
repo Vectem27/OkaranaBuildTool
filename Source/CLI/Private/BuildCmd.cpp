@@ -24,6 +24,7 @@ BuildCmd::BuildCmd(CLI::App* app)
     build->add_option("-a,--cpu-architecture", cpuArchitectureTarget, "Target CPU architecture (X86_64, ARM, ...)");
     build->add_option("-e,--env", envTarget, "Target environment (gnu, msvc, ...)");
     build->add_option("-s,--system", osTarget, "Target system (Linux, Windows, ...)");
+    build->add_option("-t,--toolchain", toolchain, "Toolchain to use");
 
     build->callback([this] {
         for (const auto& [root, unitName, unitType, targetName] : this->dependencies)
@@ -138,4 +139,9 @@ std::string BuildCmd::GetTargetEnvironment() const
 #else
     return "";
 #endif
+}
+
+std::string BuildCmd::GetToolchain() const
+{
+    return toolchain;
 }

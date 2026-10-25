@@ -38,7 +38,7 @@ namespace OBT
         {}
 
         std::filesystem::path GetCommonScript() const { return toolchainCommonScript; }
-        std::filesystem::path GetDefaultCommandScript(const TCInput& toolchainInput, ToolchainCmdType type) const;
+        std::string GetDefaultToolchain(const TCInput& toolchainInput) const;
         std::filesystem::path GetCommandScript(const std::string& toolchainName, const TCInput& toolchainInput, ToolchainCmdType type) const;
 
     private:

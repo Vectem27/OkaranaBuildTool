@@ -25,6 +25,8 @@ struct AppBuildData
     std::string envTarget;
     std::string cpuTarget;
 
+    std::string toolchain;
+
     std::vector<BuildDependency> dependencies;
 };
 

@@ -31,6 +31,7 @@ public:
     std::string GetTargetCpuArchitecture() const;
     std::string GetTargetCpu() const;
     std::string GetTargetEnvironment() const;
+    std::string GetToolchain() const;
 
     BuildCmd& onBuild(std::function<void(const BuildCmd&)> callback);
 private:
@@ -44,6 +45,7 @@ private:
     std::string cpuArchitectureTarget;
     std::string envTarget;
     std::string cpuTarget;
+    std::string toolchain;
 
     std::filesystem::path configFile;
     std::function<void(const BuildCmd&)> callback;

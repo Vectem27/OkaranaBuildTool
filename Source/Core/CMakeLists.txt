@@ -1,6 +1,7 @@
 add_library(Core STATIC
     Private/FileHelper.cpp
     Private/StringHelper.cpp
+    Private/MetaFileHelper.cpp
 )
 
 target_include_directories(Core

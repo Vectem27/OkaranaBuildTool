@@ -50,5 +50,7 @@ private:
     const OBT::IModuleManager& modManager;
     const OBT::IUnitLinker& linker;
     const OBT::IUnitManager& unitManager;
+
+    const std::filesystem::path MOD_REL_OUT_PATH = "ModuleLibs";
 };
 

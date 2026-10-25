@@ -85,6 +85,7 @@ void OnBuildCheck(const BuildCmd& cmd, AppBuildData& buildData)
     buildData.cpuArchitectureTarget = cmd.GetTargetCpuArchitecture();
     buildData.cpuTarget = cmd.GetTargetCpu();
     buildData.envTarget = cmd.GetTargetEnvironment();
+    buildData.toolchain = cmd.GetToolchain();
 
     auto dependenciesDef = cmd.getDependencies();
 
