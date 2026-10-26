@@ -143,8 +143,9 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
     }
 
     std::string cmd = result;
+#ifdef ENABLE_COMMANDS_PRINT
     std::cout << "    Command : " << cmd << std::endl;
-
+#endif
     if(Process::Execute(cmd) != EXIT_SUCCESS)
         throw CompilationException("Failed to link unit : " + info.unitName);
 }

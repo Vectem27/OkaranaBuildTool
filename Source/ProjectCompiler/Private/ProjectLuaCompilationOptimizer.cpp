@@ -34,21 +34,6 @@ bool ProjectLuaCompilationOptimizer::IsFileUpToDate(const FileOptInfo& fileInfo)
 
     while (std::getline(file, curLine)) 
     {
-        if (curLine.substr(0, 4) == "FILE" && curLine.substr(5) != fileInfo.inFile)
-            return false;
-        else if (curLine.substr(0, 4) == "FILE")
-            bFileValid = true;
-
-        if (curLine.substr(0, 4) == "HASH" && curLine.substr(5) != GetFileHash(fileInfo.inFile))
-            return false;
-        else if (curLine.substr(0, 4) == "HASH")
-            bHashValid = true;
-
-        if (curLine.substr(0, 4) == "OPTS" && curLine.substr(5) != fileInfo.compileOptions)
-            return false;
-        else if (curLine.substr(0, 4) == "OPTS")
-            bOptionsValid = true;
-        
         if (curLine.substr(0, 4) == "DEPS")
         {
             std::istringstream iss(curLine.substr(5));
@@ -58,6 +43,55 @@ bool ProjectLuaCompilationOptimizer::IsFileUpToDate(const FileOptInfo& fileInfo)
             depHashes[depFile] = depHash;
             continue;
         }
+
+        if (curLine.substr(0, 4) == "FILE" && curLine.substr(5) != fileInfo.inFile)
+            return false;
+        else if (curLine.substr(0, 4) == "FILE")
+        {
+            bFileValid = true;
+            continue;
+        }
+
+        if (curLine.substr(0, 4) == "HASH" && curLine.substr(5) != GetFileHash(fileInfo.inFile))
+            return false;
+        else if (curLine.substr(0, 4) == "HASH")
+        {
+            bHashValid = true;
+            continue;
+        }
+
+        if (curLine.substr(0, 4) == "OPTS" && curLine.substr(5) != fileInfo.compileOptions)
+        {
+            if (curLine.substr(0, 4) != "OPTS" )
+                continue;
+
+            // Check for othe option order
+
+            auto SplitOptions = [](const std::string& options)
+            {
+                std::istringstream stream(options);
+                std::vector<std::string> result;
+                std::string option;
+
+                while (stream >> option)
+                    result.push_back(option);
+
+                std::sort(result.begin(), result.end());
+                return result;
+            };
+
+            if (SplitOptions(curLine.substr(5)) != SplitOptions(fileInfo.compileOptions))
+                return false;
+
+            bOptionsValid = true;
+            continue;
+        }
+        else if (curLine.substr(0, 4) == "OPTS")
+        {
+            bOptionsValid = true;
+            continue;
+        }
+        
     }
 
     if (!bFileValid || !bHashValid || ! bOptionsValid)

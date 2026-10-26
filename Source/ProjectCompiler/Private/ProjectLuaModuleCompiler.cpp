@@ -217,8 +217,9 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         }
 
         std::string cmd = result;
+#ifdef ENABLE_COMMANDS_PRINT
         std::cout << "    Command : " << cmd << std::endl;
-
+#endif
         FileOptInfo fileOptInfo{
             .inFile = fileInfo.inputFilePath,
             .outFile = outputFilePath,
@@ -348,8 +349,9 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         }
 
         std::string removeObjectsCmd = removeObjectsResult;
+#ifdef ENABLE_COMMANDS_PRINT
         std::cout << "    Command : " << removeObjectsCmd << std::endl;
-
+#endif
         if(Process::Execute(removeObjectsCmd) != EXIT_SUCCESS)
             throw CompilationException("Failed to archive module : " + info.moduleName);
 
@@ -392,8 +394,9 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
     }
 
     std::string cmd = result;
+#ifdef ENABLE_COMMANDS_PRINT
     std::cout << "    Command : " << cmd << std::endl;
-
+#endif
     if(Process::Execute(cmd) != EXIT_SUCCESS)
         throw CompilationException("Failed to archive module : " + info.moduleName);
 }
