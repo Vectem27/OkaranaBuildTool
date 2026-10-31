@@ -10,8 +10,32 @@ LuaConfigReader::LuaConfigReader()
     lua = luaState;
     lua->open_libraries(
         sol::lib::base, sol::lib::table, sol::lib::math, sol::lib::string, 
-        sol::lib::coroutine, sol::lib::io, sol::lib::os, sol::lib::debug
+        sol::lib::coroutine, sol::lib::io, sol::lib::os, sol::lib::debug,
+        sol::lib::package
     );
+
+    lua->set_function("DirectoryExists", [](const std::string& path)
+    {
+        return std::filesystem::is_directory(path);
+    });
+
+    lua->set_function("CreateDirectories", [](const std::string& path)
+    {
+        std::filesystem::create_directories(path);
+    });
+
+    lua->set_function("ListFiles", [](const std::string& directory)
+    {
+        std::vector<std::string> files;
+
+        for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(directory)))
+        {
+            if (entry.is_regular_file())
+                files.push_back(entry.path().string());
+        }
+
+        return files;
+    });
 }
 
 LuaConfigReader::~LuaConfigReader()
