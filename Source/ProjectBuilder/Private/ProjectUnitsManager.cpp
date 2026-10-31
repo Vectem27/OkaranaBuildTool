@@ -131,6 +131,9 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
     result.target.cpu = unitInfo.cpuTarget;
     result.target.toolchain = unitInfo.toolchain;
 
+    configReader->AddField("ScriptType", ConfigField("UnitRead"));
+    configReader->AddField("UnitRoot", ConfigField(result.unitRootPath.string()));
+
     configReader->Read(result.unitRulesFilePath);
 
     ConfigTable unitRulesField = configReader->GetField(config.GetRealUnitRulesFieldName(unitInfo.unitName)).GetAsTable();

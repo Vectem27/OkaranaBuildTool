@@ -98,6 +98,10 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
 
     auto configReader = std::unique_ptr<IConfigReader>(configReaderFactory.CreateConfigReader());
 
+
+    configReader->AddField("ScriptType", ConfigField("ModuleRead"));
+    configReader->AddField("UnitRoot", ConfigField(unitRules.unitRootPath.string()));
+
     for (const auto& script : scriptToReadBefore)
         configReader->Read(script);
 
@@ -142,6 +146,8 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     result.rootDir = moduleRootPath;
 
     // Execute and explore the script
+
+    configReader->AddField("ModuleRoot", ConfigField(moduleRootPath.string()));
 
     const std::string moduleRulesFieldName = unitConfig.modulesConfig.GetRealModuleRulesFieldName(moduleName);
     
