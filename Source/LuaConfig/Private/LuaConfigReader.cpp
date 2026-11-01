@@ -1,5 +1,6 @@
 #include "LuaConfigReader.hpp"
 #include "CoreException.hpp"
+#include <filesystem>
 
 
 using namespace OBT;
@@ -35,6 +36,51 @@ LuaConfigReader::LuaConfigReader()
         }
 
         return files;
+    });
+
+    lua->set_function("Copy", [](const std::string& sourcePath, const std::string& destPath, bool bUpdate = false)
+    {
+        namespace fs = std::filesystem;
+
+        try
+        {
+            const fs::path source(sourcePath);
+            const fs::path destination(destPath);
+
+            if (!fs::exists(source))
+                return false;
+
+            if (fs::is_directory(source))
+            {
+                fs::create_directories(destination);
+
+                fs::copy(
+                    source,
+                    destination,
+                    fs::copy_options::recursive |
+                    (bUpdate ? fs::copy_options::update_existing : fs::copy_options::overwrite_existing)
+                );
+            }
+            else if (fs::is_regular_file(source))
+            {
+                if (!destination.parent_path().empty())
+                    fs::create_directories(destination.parent_path());
+
+                fs::copy_file(
+                    source,
+                    destination,
+                    (bUpdate ? fs::copy_options::update_existing : fs::copy_options::overwrite_existing)
+                );
+            }
+            else
+                return false;
+
+            return true;
+        }
+        catch (const fs::filesystem_error&)
+        {
+            return false;
+        }
     });
 }
 

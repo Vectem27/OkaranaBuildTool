@@ -45,7 +45,7 @@ ProjectUnitsManager::ProjectUnitsManager(
     isInititalized = false;
     unprocessedUnits = {};
     unitsRules = {};
-    UnitRules rules = ProcessUnit(mainUnitConfig);
+    UnitRules rules = ProcessUnit(mainUnitConfig, /*bIsMainUnit=*/ true);
     cachedMainUnitRules = rules;
 }
 
@@ -79,7 +79,7 @@ UnitRules ProjectUnitsManager::GetUnitRules(const std::string& unitName) const
     }
 }
 
-UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
+UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo, bool bIsMainUnit)
 {
     // TODO: Add the linked target to the rules
 
@@ -132,6 +132,13 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo)
     result.target.toolchain = unitInfo.toolchain;
 
     configReader->AddField("ScriptType", ConfigField("UnitRead"));
+    
+    configReader->AddField("IsMainUnit", ConfigField(bIsMainUnit));
+    configReader->AddField("MainUnitType", ConfigField(bIsMainUnit ? result.unitType : GetMainUnitRules().unitType));
+    configReader->AddField("MainUnitRoot", ConfigField((bIsMainUnit ? result.unitRootPath : GetMainUnitRules().unitRootPath).string()));
+    configReader->AddField("MainUnitBuildOutputDirectory", ConfigField((bIsMainUnit ? result.GetBuildDirectory() : GetMainUnitRules().GetBuildDirectory()).string()));
+    
+    configReader->AddField("UnitType", ConfigField(result.unitType));
     configReader->AddField("UnitRoot", ConfigField(result.unitRootPath.string()));
     configReader->AddField("BuildOutputDirectory", ConfigField(result.GetBuildDirectory()));
 

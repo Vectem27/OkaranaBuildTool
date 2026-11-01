@@ -68,7 +68,7 @@ namespace OBT
         * @param unitInfo 
         * @return UnitRules 
         */
-        virtual UnitRules ProcessUnit(const ManagerUnitInfo& unitInfo);
+        virtual UnitRules ProcessUnit(const ManagerUnitInfo& unitInfo, bool bIsMainUnit = false);
         TargetConfig GetUnitConfigTarget(const std::string& unitName) const;
 
         /**
