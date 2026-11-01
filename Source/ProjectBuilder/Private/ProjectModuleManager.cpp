@@ -101,7 +101,7 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
 
     configReader->AddField("ScriptType", ConfigField("ModuleRead"));
     configReader->AddField("UnitRoot", ConfigField(unitRules.unitRootPath.string()));
-    configReader->AddField("BuildOutputDirectory", ConfigField(unitRules.GetBuildDirectory()));
+    configReader->AddField("BuildOutputDirectory", ConfigField(unitRules.GetBuildDirectory().string()));
 
 
     for (const auto& script : scriptToReadBefore)

@@ -140,7 +140,7 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo, bool
     
     configReader->AddField("UnitType", ConfigField(result.unitType));
     configReader->AddField("UnitRoot", ConfigField(result.unitRootPath.string()));
-    configReader->AddField("BuildOutputDirectory", ConfigField(result.GetBuildDirectory()));
+    configReader->AddField("BuildOutputDirectory", ConfigField(result.GetBuildDirectory().string()));
 
     configReader->Read(result.unitRulesFilePath);
 
