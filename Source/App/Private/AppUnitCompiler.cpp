@@ -204,6 +204,11 @@ void AppUnitCompiler::CompileModule(
         .bCompileForSharedUnit = bCompileForSharedUnit
     };
 
+    auto unitRules = unitManager.GetUnitRules(modRules.unitName);
+
+    compInfo.definitions.insert(compInfo.definitions.end(), unitRules.definitions.begin(), unitRules.definitions.end());
+    compInfo.undefinitions.insert(compInfo.undefinitions.end(), modRules.unDefinitions.begin(), modRules.unDefinitions.end());
+
     for (const auto& codeDir : modRules.codeDirectories)
     {
         fs::path codeRoot = modRules.rootDir / codeDir;
@@ -243,7 +248,7 @@ void AppUnitCompiler::CompileModule(
 
     for (const auto& [name, def] : modRules.definitions)
         compInfo.definitions.emplace_back(name, def);
-    compInfo.undefinitions = modRules.unDefinitions;
+    compInfo.undefinitions.insert(compInfo.undefinitions.end(), modRules.unDefinitions.begin(), modRules.unDefinitions.end());
 
 
 
