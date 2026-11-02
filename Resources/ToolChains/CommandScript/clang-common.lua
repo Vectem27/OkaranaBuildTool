@@ -100,7 +100,7 @@ end
 
 function GetCompilationCmd(Lang, Standard)
     local function GetStandard_C(Standard)
-        if Standard == "CPP" or Standard == "ANSI" then
+        if Standard == "C89" or Standard == "ANSI" then
             return 89
         elseif Standard == "C90" then
             return 90

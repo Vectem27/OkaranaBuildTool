@@ -25,7 +25,7 @@ function CreateCompilationOptimisationOptions(bDebug, OptiLvl, FloatModel)
 end
 
 function CreateCompileCmd(Inputs)
-    local Command = GetCompilationCmd(Inputs.Language, Inputs.Standard) 
+    local Command = GetCompilationCmd(Inputs.Language, Inputs.LanguageStandard) 
         .. CreateTargetOption(Inputs.System, Inputs.Architecture, Inputs.Environment, Inputs.Cpu) 
         .. CreateCompilationOptimisationOptions(Inputs.Debug, Inputs.Optimisation, Inputs.FloatingPoint)
 

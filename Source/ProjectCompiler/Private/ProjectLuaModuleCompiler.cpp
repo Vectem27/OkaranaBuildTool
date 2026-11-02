@@ -203,6 +203,8 @@ void ProjectLuaModuleCompiler::CompileModule(const ModuleCompilationInfo& info) 
         input["Language"] = fileInfo.language;
         input["InFile"] = fileInfo.inputFilePath.string();
         input["OutFile"] = outputFilePath.string();
+        if (info.languageStandardOverride.contains(fileInfo.language))
+            input["LanguageStandard"] = info.languageStandardOverride.at(fileInfo.language);
 
         if(!fs::exists(outputFilePath.parent_path()))
             fs::create_directories(outputFilePath.parent_path());
