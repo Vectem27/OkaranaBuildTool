@@ -3,6 +3,7 @@
 #include <string>
 #include <unordered_map>
 #include <filesystem>
+#include <vector>
 
 namespace OBT
 {
@@ -39,6 +40,11 @@ namespace OBT
         std::string unitType;
         std::filesystem::path unitRootPath;
         std::filesystem::path unitRulesFilePath;
+
+        
+        std::vector<std::string> undefinitions;
+        std::unordered_map<std::string, std::string> definitions;
+
         std::unordered_map<std::string, UnitModuleData> modules;
         std::unordered_map<std::string, SubUnitsData> dependencyUnits;
 

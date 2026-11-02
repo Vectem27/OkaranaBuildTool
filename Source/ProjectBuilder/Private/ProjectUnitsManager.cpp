@@ -89,6 +89,12 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo, bool
     const std::string UNIT_RULES_MODULES_FIELD = "Modules";
     const std::string SUB_UNIT_COMPILE_FIELD = "Compile";
 
+    const std::string TARGET_DEFINITIONS_FIELD = "Definitions";
+    const std::string TARGET_UNDEFINITIONS_FIELD = "Undefinitions";
+
+    const std::string UNIT_DEFINITIONS_FIELD = "Definitions";
+    const std::string UNIT_UNDEFINITIONS_FIELD = "Undefinitions";
+
     UnitRules result;
     result.name = unitInfo.unitName;
     result.unitType = unitInfo.unitType;
@@ -107,8 +113,8 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo, bool
 
     auto targetConfig = unitInfo.parentUnitName.empty() ? config.targetConfig.value() : GetUnitConfigTarget(unitInfo.parentUnitName);
 
-    configReader->GetField(targetConfig.GetRealTargetRulesFieldName(unitInfo.targetName))
-        .GetAsTable().Each([&result, &unitName = unitInfo.unitName](const std::string& name, ConfigField& field) {
+    ConfigTable targetRulesField = configReader->GetField(targetConfig.GetRealTargetRulesFieldName(unitInfo.targetName)).GetAsTable();
+    targetRulesField.Each([&result, &unitName = unitInfo.unitName](const std::string& name, ConfigField& field) {
             if (field.GetType() == ConfigFieldType::TABLE)
                 return;
 
@@ -123,6 +129,32 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo, bool
             else
                 throw BuildException("Invalid target property type for unit : " + unitName);
         });
+
+    if (targetRulesField.HasField(TARGET_DEFINITIONS_FIELD))
+    {
+        targetRulesField.GetField(TARGET_DEFINITIONS_FIELD).GetAsTable().Each(
+            [&result, &unitInfo](const std::string& name, ConfigField& def) {
+                if (def.GetType() == ConfigFieldType::STRING)
+                    result.definitions[name] = def.GetAsString();
+                else if (def.GetType() == ConfigFieldType::FLOAT)
+                    result.definitions[name] = std::to_string(def.GetAsFloat());
+                else if (def.GetType() == ConfigFieldType::INT)
+                    result.definitions[name] = std::to_string(def.GetAsInt());
+                else if (def.GetType() == ConfigFieldType::BOOL)
+                    result.definitions[name] = def.GetAsBool() ? "true" : "false";
+                else
+                    throw BuildException("Invalid definition type for unit : " + unitInfo.unitName);
+            });
+    }
+
+    if (targetRulesField.HasField(TARGET_UNDEFINITIONS_FIELD))
+    {
+        targetRulesField.GetField(TARGET_UNDEFINITIONS_FIELD)
+            .GetAsTable().Each([&result](const std::string& name, ConfigField& undef) {
+                result.undefinitions.push_back(undef.GetAsString());
+            });
+    }
+    
 
     result.target.targetName = unitInfo.targetName;
     result.target.system = unitInfo.systemTarget;
@@ -184,6 +216,31 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo, bool
 
             unprocessedUnits[subUnitName] = subData;
         });
+    }
+
+    if (unitRulesField.HasField(UNIT_DEFINITIONS_FIELD))
+    {
+        unitRulesField.GetField(UNIT_DEFINITIONS_FIELD).GetAsTable().Each(
+            [&result, &unitInfo](const std::string& name, ConfigField& def) {
+                if (def.GetType() == ConfigFieldType::STRING)
+                    result.definitions[name] = def.GetAsString();
+                else if (def.GetType() == ConfigFieldType::FLOAT)
+                    result.definitions[name] = std::to_string(def.GetAsFloat());
+                else if (def.GetType() == ConfigFieldType::INT)
+                    result.definitions[name] = std::to_string(def.GetAsInt());
+                else if (def.GetType() == ConfigFieldType::BOOL)
+                    result.definitions[name] = def.GetAsBool() ? "true" : "false";
+                else
+                    throw BuildException("Invalid definition type for unit : " + unitInfo.unitName);
+            });
+    }
+
+    if (unitRulesField.HasField(UNIT_UNDEFINITIONS_FIELD))
+    {
+        unitRulesField.GetField(UNIT_UNDEFINITIONS_FIELD)
+            .GetAsTable().Each([&result](const std::string& name, ConfigField& undef) {
+                result.undefinitions.push_back(undef.GetAsString());
+            });
     }
 
     // Process sub units info
