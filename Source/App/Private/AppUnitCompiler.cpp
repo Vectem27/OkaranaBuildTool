@@ -91,7 +91,7 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
     const fs::path& buildOutput = unitRules.GetBuildDirectory();
 
     for(const auto& [modName, _] : unitRules.modules)
-        CompileModule(modCompiler, modManager, unitRules.target, buildOutput, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);
+        CompileModule(unitRules.target, buildOutput, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);
     
     if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
     {
@@ -123,7 +123,7 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
     std::unordered_set<std::string> modAddedUnits;
     std::vector<fs::path> additionalLibraryDirs;
     std::vector<std::string> additionalSharedLibs;
-    AddUnitModuleDeps(modAddedUnits, modDependencyScheduler, additionalLibraryDirs, additionalSharedLibs, configManager, modManager, unitManager, unitName, true);
+    AddUnitModuleDeps(modAddedUnits, modDependencyScheduler, additionalLibraryDirs, additionalSharedLibs, unitName, true);
 
     linkInfo.additionalLibraryDirs.insert(linkInfo.additionalLibraryDirs.end(), additionalLibraryDirs.begin(), additionalLibraryDirs.end());
     linkInfo.sharedLibs.insert(linkInfo.sharedLibs.end(), additionalSharedLibs.begin(), additionalSharedLibs.end());
@@ -136,7 +136,7 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
     OBT::ProjectDependencyScheduler unitDependencyScheduler;
     std::unordered_set<std::string> addedUnits;
 
-    AddUnitLinkDeps(addedUnits, unitDependencyScheduler, configManager, unitManager, unitName, true);
+    AddUnitLinkDeps(addedUnits, unitDependencyScheduler, unitName, true);
 
     for (const auto& libGrp : libGroups)
     {
@@ -170,9 +170,7 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
 }
 
 
-void AppUnitCompiler::CompileModule(
-    const OBT::IModuleCompiler& moduleCompiler,
-    const OBT::IModuleManager& moduleManager, OBT::TargetInfo target,
+void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
     const fs::path& buildOutputDir, const std::string& modName, bool bCompileForSharedUnit)
 {
     const fs::path moduleBuildOutputDir = buildOutputDir / MOD_REL_OUT_PATH;
@@ -180,7 +178,7 @@ void AppUnitCompiler::CompileModule(
     if(!fs::exists(moduleBuildOutputDir))
         fs::create_directories(moduleBuildOutputDir);
 
-    auto modRules = moduleManager.GetModuleRules(modName);
+    auto modRules = modManager.GetModuleRules(modName);
     OBT::ModuleCompilationInfo compInfo{
         .moduleName = modName,
         .outputDir = buildOutputDir,
@@ -242,7 +240,7 @@ void AppUnitCompiler::CompileModule(
     std::unordered_set<std::string> addedModules;
     std::unordered_set<fs::path> includes;
 
-    AddModuleInclude(addedModules, includes, moduleManager, modName, true, true);
+    AddModuleInclude(addedModules, includes, modName, true, true);
 
     compInfo.includePaths = std::vector<fs::path>(includes.begin(), includes.end());
 
@@ -271,13 +269,13 @@ void AppUnitCompiler::CompileModule(
     }
 
 
-    moduleCompiler.CompileModule(compInfo);
+    modCompiler.CompileModule(compInfo);
 }
 
 
 void AppUnitCompiler::AddModuleInclude(
     std::unordered_set<std::string>& addedModules, std::unordered_set<fs::path>& includes, 
-    const OBT::IModuleManager& moduleManager, const std::string& modName, 
+    const std::string& modName, 
     bool bRecursive, bool bAddPrivate)
 {
     if (addedModules.contains(modName))
@@ -285,7 +283,7 @@ void AppUnitCompiler::AddModuleInclude(
 
     addedModules.insert(modName);
 
-    auto modRules = moduleManager.GetModuleRules(modName);
+    auto modRules = modManager.GetModuleRules(modName);
 
     for (const auto& codeDir : modRules.codeDirectories)
     {
@@ -313,17 +311,17 @@ void AppUnitCompiler::AddModuleInclude(
 
 
     for (const auto& modDep : modRules.publicDependencies)
-        AddModuleInclude(addedModules, includes, moduleManager, modDep, bRecursive);
+        AddModuleInclude(addedModules, includes, modDep, bRecursive);
 
     if (!bAddPrivate)
         return;
 
     for (const auto& modDep : modRules.privateDependencies)
-        AddModuleInclude(addedModules, includes, moduleManager, modDep, bRecursive);
+        AddModuleInclude(addedModules, includes, modDep, bRecursive);
 }
 
 
-void AppUnitCompiler::AddUnitLinkDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIgnoreFirst)
+void AppUnitCompiler::AddUnitLinkDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, const std::string& unitName, bool bIgnoreFirst)
 {
     if (addedUnits.contains(unitName))
         return;
@@ -343,15 +341,14 @@ void AppUnitCompiler::AddUnitLinkDeps(std::unordered_set<std::string>& addedUnit
     {
         if(!bIgnoreFirst)
             scheduler.AddDependency(unitName, depName);
-        AddUnitLinkDeps(addedUnits, scheduler, configManager, unitManager, depName);
+        AddUnitLinkDeps(addedUnits, scheduler, depName);
     }
 }
 
 void AppUnitCompiler::AddUnitModuleDeps(
     std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, 
     std::vector<fs::path>& additionalLibraryDirs, std::vector<std::string>& additionalSharedLibs,
-    const OBT::IBuildConfigManager& configManager, const OBT::IModuleManager& modManager, 
-    const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIsFirst, bool bSharedUnit)
+    const std::string& unitName, bool bIsFirst, bool bSharedUnit)
 {
     if (addedUnits.contains(unitName))
         return;
@@ -396,7 +393,7 @@ void AppUnitCompiler::AddUnitModuleDeps(
 
     for(const auto& [depName,_] : unitRules.dependencyUnits)
     {
-        AddUnitModuleDeps(addedUnits, scheduler, additionalLibraryDirs, additionalSharedLibs, configManager, modManager, unitManager, depName, false, bSharedUnit);
+        AddUnitModuleDeps(addedUnits, scheduler, additionalLibraryDirs, additionalSharedLibs, depName, false, bSharedUnit);
         
         if (configManager.GetUnitConfig(unitManager.GetUnitRules(depName).unitType).buildType == OBT::UnitBuildType::SHARED)
             scheduler.AddDependency(unitName, depName);
