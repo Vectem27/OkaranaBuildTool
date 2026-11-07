@@ -77,15 +77,14 @@ bool MatchPath(std::string_view pattern, std::string_view path)
 AppUnitCompiler::AppUnitCompiler( 
         const OBT::IBuildConfigManager& configManager,
         const OBT::IModuleCompiler& modCompiler, const OBT::IModuleManager& modManager,
-        const OBT::IUnitManager& unitManager, const OBT::IUnitLinker& linker)
-    : configManager(configManager), modCompiler(modCompiler), modManager(modManager), unitManager(unitManager), linker(linker)
+        const OBT::IUnitManager& unitManager, const OBT::IUnitLinker& linker, OBT::ProjectModuleDependencyHelper& moduleDependencyHelper)
+    : configManager(configManager), modCompiler(modCompiler), modManager(modManager), unitManager(unitManager), 
+      linker(linker), moduleDependencyHelper(moduleDependencyHelper)
 {
-
 }
 
 void AppUnitCompiler::CompileUnit(const std::string& unitName)
 {
-
     const OBT::UnitRules unitRules = unitManager.GetUnitRules(unitName);
     const OBT::UnitConfig unitConfig = configManager.GetUnitConfig(unitRules.unitType);
 
@@ -97,6 +96,7 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
     if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
     {
         std::cout << "Finished" << std::endl;
+        // Create a unit archive for static build
         return;
     }
 
@@ -119,18 +119,16 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
 
     if (unitConfig.buildType == OBT::UnitBuildType::SHARED)
         linkInfo.linkType = OBT::LinkType::SHARED;
+    
+    auto  modInfos = moduleDependencyHelper.GetUnitModulesRecursiveInformations(unitName, false);
 
     OBT::ProjectDependencyScheduler modDependencyScheduler;
-    std::unordered_set<std::string> modAddedUnits;
-    std::vector<fs::path> additionalLibraryDirs;
-    std::vector<std::string> additionalSharedLibs;
-    AddUnitModuleDeps(modAddedUnits, modDependencyScheduler, additionalLibraryDirs, additionalSharedLibs, unitName, true);
+    std::unordered_set<std::string> modAddedUnits; // Used by the function only
+    AddUnitStaticLibDeps(modAddedUnits, modDependencyScheduler, linkInfo.additionalLibraryDirs, unitName, true);
 
-    linkInfo.additionalLibraryDirs.insert(linkInfo.additionalLibraryDirs.end(), additionalLibraryDirs.begin(), additionalLibraryDirs.end());
-    linkInfo.sharedLibs.insert(linkInfo.sharedLibs.end(), additionalSharedLibs.begin(), additionalSharedLibs.end());
 
-    for (const auto& unit : modAddedUnits) // Static unit modules
-        linkInfo.additionalLibraryDirs.push_back(unitManager.GetUnitRules(unit).GetBuildDirectory() / MOD_REL_OUT_PATH / "lib");
+    linkInfo.additionalLibraryDirs.insert(linkInfo.additionalLibraryDirs.end(), modInfos.additionalLibraryPaths.begin(), modInfos.additionalLibraryPaths.end());
+    linkInfo.sharedLibs.insert(linkInfo.sharedLibs.end(), modInfos.additionalSharedLibraries.begin(), modInfos.additionalSharedLibraries.end());
 
     auto libGroups = modDependencyScheduler.Schedule();
 
@@ -145,10 +143,17 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
         for (const auto& lib : libGrp)
         {
             bool bExportAll = false;
+            std::filesystem::path directory;
+
             if (modManager.GetModuleNames().contains(lib))
                 bExportAll = modManager.GetModuleRules(lib).bExportAll;
+            else if (modInfos.additionalStaticLibraryInfos.contains(lib))
+            {
+                directory = modInfos.additionalStaticLibraryInfos[lib].libraryPath;
+                bExportAll = modInfos.additionalStaticLibraryInfos[lib].bWholeLibrary;
+            }
 
-            newLibGroup.emplace_back(lib, OBT::LibInfo{bExportAll/*, directory*/});
+            newLibGroup.emplace_back(lib, OBT::LibInfo{bExportAll, directory});
         }
         linkInfo.libGroups.emplace_back(std::move(newLibGroup));
     }
@@ -174,7 +179,6 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
 void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
     const fs::path& buildOutputDir, const std::string& modName, bool bCompileForSharedUnit)
 {
-    OBT::ProjectModuleDependencyHelper moduleDependencyHelper(configManager, modManager, unitManager);
     auto modInfos = moduleDependencyHelper.GetModuleRecursiveInformations(modName, true);
 
     const fs::path moduleBuildOutputDir = buildOutputDir / MOD_REL_OUT_PATH;
@@ -336,9 +340,9 @@ void AppUnitCompiler::AddUnitLinkDeps(std::unordered_set<std::string>& addedUnit
     }
 }
 
-void AppUnitCompiler::AddUnitModuleDeps(
+void AppUnitCompiler::AddUnitStaticLibDeps(
     std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, 
-    std::vector<fs::path>& additionalLibraryDirs, std::vector<std::string>& additionalSharedLibs,
+    std::vector<fs::path>& additionalLibraryDirs,
     const std::string& unitName, bool bIsFirst, bool bSharedUnit)
 {
     if (addedUnits.contains(unitName))
@@ -351,40 +355,36 @@ void AppUnitCompiler::AddUnitModuleDeps(
     if (!bIsFirst && unitConfig.buildType != OBT::UnitBuildType::STATIC)
     {
         if (unitConfig.buildType != OBT::UnitBuildType::SHARED)
-            return;
+            throw std::runtime_error("A dependency unit is neither STATIC or SHARED");
         scheduler.AddNode(unitName);
         additionalLibraryDirs.push_back(unitManager.GetUnitRules(unitName).GetBuildDirectory());
         bSharedUnit = true;
     }
+    else if (!bIsFirst)
+        additionalLibraryDirs.push_back(unitManager.GetUnitRules(unitName).GetBuildDirectory() / MOD_REL_OUT_PATH / "lib");
 
-    for(const auto& [modName, _] : unitRules.modules)
+    auto unitModulesInfos = moduleDependencyHelper.GetUnitModulesRecursiveInformations(unitName, true);
+
+    if (!bSharedUnit)
     {
-        auto modRules = modManager.GetModuleRules(modName);
-
-        if (!bSharedUnit)
+        for (const auto& [modName, modInfo] : unitModulesInfos.modules)
         {
             scheduler.AddNode(modName);
-            for (const auto& addLibPath : modRules.additionalLibrariesPaths)
-                additionalLibraryDirs.push_back(modRules.rootDir / addLibPath);
-            for (const auto& modDep : modRules.publicDependencies)
-                scheduler.AddDependency(modName, modDep);
-            for (const auto& modDep : modRules.privateDependencies)
-                scheduler.AddDependency(modName, modDep);
-            for (const auto& addLib : modRules.librariesToLink)
+
+            for (const auto& staticLib : modInfo.additionalStaticLibraries)
             {
-                scheduler.AddNode(addLib);
-                scheduler.AddDependency(modName, addLib);
+                scheduler.AddNode(staticLib);
+                scheduler.AddDependency(modName, staticLib);
             }
+
+            for (const auto& modDep : modInfo.dependencies)
+                scheduler.AddDependency(modName, modDep);
         }
-        
-
-        for (const auto& addLib : modRules.sharedLibrariesToLink)
-            additionalSharedLibs.push_back(addLib);
     }
-
+    
     for(const auto& [depName,_] : unitRules.dependencyUnits)
     {
-        AddUnitModuleDeps(addedUnits, scheduler, additionalLibraryDirs, additionalSharedLibs, depName, false, bSharedUnit);
+        AddUnitStaticLibDeps(addedUnits, scheduler, additionalLibraryDirs, depName, false, bSharedUnit);
         
         if (configManager.GetUnitConfig(unitManager.GetUnitRules(depName).unitType).buildType == OBT::UnitBuildType::SHARED)
             scheduler.AddDependency(unitName, depName);

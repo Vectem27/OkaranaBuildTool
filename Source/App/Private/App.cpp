@@ -16,6 +16,7 @@
 #include "ProjectBuildConfigManager.hpp"
 #include "ProjectLuaModuleCompiler.hpp"
 #include "ProjectLuaUnitLinker.hpp"
+#include "ProjectModuleDependencyHelper.hpp"
 #include "ProjectUnitsManager.hpp"
 #include "ProjectModuleManager.hpp"
 #include "ConfigField.hpp"
@@ -128,7 +129,9 @@ void App::Build(const AppBuildData& buildData)
     }
 
 
-    AppUnitCompiler comp(buildConfigManager, *modCompiler, moduleManager, unitManager,*linker);
+    OBT::ProjectModuleDependencyHelper moduleDependencyHelper(buildConfigManager, moduleManager, unitManager);
+
+    AppUnitCompiler comp(buildConfigManager, *modCompiler, moduleManager, unitManager,*linker, moduleDependencyHelper);
     
 
     std::vector<fs::path> unitSharedLibToCopy;
