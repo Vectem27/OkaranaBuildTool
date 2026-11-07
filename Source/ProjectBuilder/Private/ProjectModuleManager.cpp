@@ -87,8 +87,10 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     const std::string MODULE_LIBRARIES_FIELD = "Libraries";
     const std::string MODULE_SHARED_LIBRARIES_FIELD = "SharedLibraries";
     const std::string MODULE_LIBRARIES_PATH_FIELD = "LibraryPaths";
-    const std::string MODULE_DEFINITIONS_FIELD = "Definitions";
-    const std::string MODULE_UNDEFINITIONS_FIELD = "Undefinitions";
+    const std::string MODULE_PUBLIC_DEFINITIONS_FIELD = "PublicDefinitions";
+    const std::string MODULE_PRIVATE_DEFINITIONS_FIELD = "PrivateDefinitions";
+    const std::string MODULE_PUBLIC_UNDEFINITIONS_FIELD = "PublicUndefinitions";
+    const std::string MODULE_PRIVATE_UNDEFINITIONS_FIELD = "PrivateUndefinitions";
 
     const std::string MODULE_EXPORT_ALL = "ExportAll";
 
@@ -208,28 +210,51 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     if (moduleField.HasField(MODULE_EXPORT_ALL))
         result.bExportAll = moduleField.GetField(MODULE_EXPORT_ALL).GetAsBool();
 
-    if (moduleField.HasField(MODULE_DEFINITIONS_FIELD))
+    if (moduleField.HasField(MODULE_PUBLIC_DEFINITIONS_FIELD))
     {
-        moduleField.GetField(MODULE_DEFINITIONS_FIELD).GetAsTable().Each([&result, &moduleName](const std::string& name, ConfigField& def){
+        moduleField.GetField(MODULE_PUBLIC_DEFINITIONS_FIELD).GetAsTable().Each([&result, &moduleName](const std::string& name, ConfigField& def){
             if (def.GetType() == ConfigFieldType::STRING)
-                result.definitions[name] = def.GetAsString();
+                result.publicDefinitions[name] = def.GetAsString();
             else if (def.GetType() == ConfigFieldType::FLOAT)
-                result.definitions[name] = std::to_string(def.GetAsFloat());
+                result.publicDefinitions[name] = std::to_string(def.GetAsFloat());
             else if (def.GetType() == ConfigFieldType::INT)
-                result.definitions[name] = std::to_string(def.GetAsInt());
+                result.publicDefinitions[name] = std::to_string(def.GetAsInt());
             else if (def.GetType() == ConfigFieldType::BOOL)
-                result.definitions[name] = def.GetAsBool() ? "true" : "false";
+                result.publicDefinitions[name] = def.GetAsBool() ? "true" : "false";
             else
                 throw BuildException("Invalid definition type for module : " + moduleName);
 
         });
 
     }
-
-    if (moduleField.HasField(MODULE_UNDEFINITIONS_FIELD))
+    
+    if (moduleField.HasField(MODULE_PRIVATE_DEFINITIONS_FIELD))
     {
-        moduleField.GetField(MODULE_UNDEFINITIONS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& undef){
-            result.undefinitions.push_back(undef.GetAsString());
+        moduleField.GetField(MODULE_PRIVATE_DEFINITIONS_FIELD).GetAsTable().Each([&result, &moduleName](const std::string& name, ConfigField& def){
+            if (def.GetType() == ConfigFieldType::STRING)
+                result.privateDefinitions[name] = def.GetAsString();
+            else if (def.GetType() == ConfigFieldType::FLOAT)
+                result.privateDefinitions[name] = std::to_string(def.GetAsFloat());
+            else if (def.GetType() == ConfigFieldType::INT)
+                result.privateDefinitions[name] = std::to_string(def.GetAsInt());
+            else if (def.GetType() == ConfigFieldType::BOOL)
+                result.privateDefinitions[name] = def.GetAsBool() ? "true" : "false";
+            else
+                throw BuildException("Invalid private definition type for module : " + moduleName);
+        });
+    }
+
+    if (moduleField.HasField(MODULE_PUBLIC_UNDEFINITIONS_FIELD))
+    {
+        moduleField.GetField(MODULE_PUBLIC_UNDEFINITIONS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& undef){
+            result.publicUndefinitions.push_back(undef.GetAsString());
+        });
+    }
+
+    if (moduleField.HasField(MODULE_PRIVATE_UNDEFINITIONS_FIELD))
+    {
+        moduleField.GetField(MODULE_PRIVATE_UNDEFINITIONS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& undef){
+            result.privateUndefinitions.push_back(undef.GetAsString());
         });
     }
 

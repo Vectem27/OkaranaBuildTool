@@ -7,7 +7,10 @@ SecondModuleRules = {
 
     CodeDirectories = { "Source" };
 
-    Definitions = {
+    PrivateDefinitions = {
         TEST_DEF = System == "Windows" and '"String on windows"' or '"String on linux"'
-    }
+    };
+    PublicDefinitions = {
+        TEST_PUBLIC_DEF = '"Public definition"'
+    };
 }

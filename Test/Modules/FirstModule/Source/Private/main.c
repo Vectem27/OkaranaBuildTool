@@ -6,6 +6,7 @@
 int main()
 {
     printf("%s\n", TestFunction(GetNum()));
+    printf("%s\n", TEST_PUBLIC_DEF);
 
     return EXIT_SUCCESS;
 }

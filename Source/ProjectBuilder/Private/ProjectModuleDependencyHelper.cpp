@@ -96,9 +96,13 @@ namespace OBT
             
         }
 
-        outInfos.definitions.insert(modRules.definitions.begin(), modRules.definitions.end());
-        outInfos.undefinitions.insert(modRules.undefinitions.begin(), modRules.undefinitions.end()); 
-        // TODO: Separate public definitions from private ones
+        outInfos.definitions.insert(modRules.publicDefinitions.begin(), modRules.publicDefinitions.end());
+        if (bIncludePrivateForFirst)
+            outInfos.definitions.insert(modRules.privateDefinitions.begin(), modRules.privateDefinitions.end());
+        
+        outInfos.undefinitions.insert(modRules.publicUndefinitions.begin(), modRules.publicUndefinitions.end());
+        if (bIncludePrivateForFirst)
+            outInfos.undefinitions.insert(modRules.privateUndefinitions.begin(), modRules.privateUndefinitions.end());
 
         outInfos.additionalLibraryPaths.insert(modRules.additionalLibrariesPaths.begin(), modRules.additionalLibrariesPaths.end());
 

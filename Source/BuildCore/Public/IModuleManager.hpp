@@ -29,8 +29,10 @@ namespace OBT
         std::vector<std::string> librariesToLink;
         std::vector<std::string> sharedLibrariesToLink;
 
-        std::vector<std::string> undefinitions;
-        std::unordered_map<std::string, std::string> definitions;
+        std::unordered_map<std::string, std::string> publicDefinitions;
+        std::unordered_map<std::string, std::string> privateDefinitions;
+        std::vector<std::string> publicUndefinitions;
+        std::vector<std::string> privateUndefinitions;
 
         bool bExportAll;
     };
