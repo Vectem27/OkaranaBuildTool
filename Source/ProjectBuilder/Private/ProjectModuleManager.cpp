@@ -201,7 +201,7 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     if (moduleField.HasField(MODULE_LIBRARIES_PATH_FIELD))
     {
         moduleField.GetField(MODULE_LIBRARIES_PATH_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& libPath){
-            result.additionalLibrariePaths.push_back(libPath.GetAsString());
+            result.additionalLibrariesPaths.push_back(libPath.GetAsString());
         });
     }
 
@@ -229,7 +229,7 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     if (moduleField.HasField(MODULE_UNDEFINITIONS_FIELD))
     {
         moduleField.GetField(MODULE_UNDEFINITIONS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& undef){
-            result.unDefinitions.push_back(undef.GetAsString());
+            result.undefinitions.push_back(undef.GetAsString());
         });
     }
 

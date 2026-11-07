@@ -6,6 +6,7 @@
 #include "IUnitLinker.hpp"
 #include "IUnitManager.hpp"
 #include "ProjectDependencyScheduler.hpp"
+#include "ProjectModuleDependencyHelper.hpp"
 
 #include <filesystem>
 #include <iostream>
@@ -173,6 +174,9 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
 void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
     const fs::path& buildOutputDir, const std::string& modName, bool bCompileForSharedUnit)
 {
+    OBT::ProjectModuleDependencyHelper moduleDependencyHelper(configManager, modManager, unitManager);
+    auto modInfos = moduleDependencyHelper.GetModuleRecursiveInformations(modName, true);
+
     const fs::path moduleBuildOutputDir = buildOutputDir / MOD_REL_OUT_PATH;
     
     if(!fs::exists(moduleBuildOutputDir))
@@ -185,16 +189,16 @@ void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
         .libOutputDir = moduleBuildOutputDir / "lib",
         .objectOutputDir = moduleBuildOutputDir / "obj" / modName,
         .target = {target.system, target.cpuArchitecture, target.cpu, target.environment},
-        .pchPath = {},
+        .pchPath = modInfos.precompiledHeader.has_value() ? modInfos.precompiledHeader.value() : fs::path{},
         .filesToCompile = {},
         .languageStandardOverride = {},
         .optimisationLevelOverride = "Fast",
         .floatingPointModelOverride = "Strict",
-        .includePaths = {},
-        .systemIncludePaths = {},
+        .includePaths = {modInfos.additionalIncludePaths.begin(), modInfos.additionalIncludePaths.end()},
+        .systemIncludePaths = {}, // TODO
         .forcedIncludes = {},
         .definitions = {},
-        .undefinitions = {},
+        .undefinitions = {modInfos.undefinitions.begin(), modInfos.undefinitions.end()},
         .additionalInformation = {},
         .moduleLangType = "C/CPP",
         .toolchainOverride = target.toolchain,
@@ -202,10 +206,8 @@ void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
         .bCompileForSharedUnit = bCompileForSharedUnit
     };
 
-    auto unitRules = unitManager.GetUnitRules(modRules.unitName);
-
-    compInfo.definitions.insert(compInfo.definitions.end(), unitRules.definitions.begin(), unitRules.definitions.end());
-    compInfo.undefinitions.insert(compInfo.undefinitions.end(), modRules.unDefinitions.begin(), modRules.unDefinitions.end());
+    for (const auto& [name, def] : modInfos.definitions)
+        compInfo.definitions.emplace_back(name, def);
 
     for (const auto& codeDir : modRules.codeDirectories)
     {
@@ -229,6 +231,7 @@ void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
                 if (bIgnore)
                     continue;
 
+                // TODO: Make this dynamic en extenssible
                 if (path.extension() == ".c")
                     compInfo.filesToCompile.emplace_back(path, path.stem().string() + ".o", "C");
                 else if (path.extension() == ".cpp")
@@ -236,19 +239,6 @@ void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
             }
         }
     }
-
-    std::unordered_set<std::string> addedModules;
-    std::unordered_set<fs::path> includes;
-
-    AddModuleInclude(addedModules, includes, modName, true, true);
-
-    compInfo.includePaths = std::vector<fs::path>(includes.begin(), includes.end());
-
-    for (const auto& [name, def] : modRules.definitions)
-        compInfo.definitions.emplace_back(name, def);
-    compInfo.undefinitions.insert(compInfo.undefinitions.end(), modRules.unDefinitions.begin(), modRules.unDefinitions.end());
-
-
 
     for (const auto& [name, value] : target.targetProperties)
     {
@@ -268,6 +258,7 @@ void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
             compInfo.additionalInformation.emplace_back(name, value);
     }
 
+    // TODO: Add optimisation option module overrides
 
     modCompiler.CompileModule(compInfo);
 }
@@ -373,7 +364,7 @@ void AppUnitCompiler::AddUnitModuleDeps(
         if (!bSharedUnit)
         {
             scheduler.AddNode(modName);
-            for (const auto& addLibPath : modRules.additionalLibrariePaths)
+            for (const auto& addLibPath : modRules.additionalLibrariesPaths)
                 additionalLibraryDirs.push_back(modRules.rootDir / addLibPath);
             for (const auto& modDep : modRules.publicDependencies)
                 scheduler.AddDependency(modName, modDep);

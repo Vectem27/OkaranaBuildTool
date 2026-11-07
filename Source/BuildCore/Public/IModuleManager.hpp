@@ -17,19 +17,19 @@ namespace OBT
         std::filesystem::path rootDir;
         std::vector<std::filesystem::path> codeDirectories;
         
-        std::vector<std::string> publicIncludePaths;
-        std::vector<std::string> privateIncludePaths;
+        std::vector<std::filesystem::path> publicIncludePaths;
+        std::vector<std::filesystem::path> privateIncludePaths;
 
         std::vector<std::string> publicDependencies;
         std::vector<std::string> privateDependencies;
 
         std::vector<std::string> fileToIgnore;
 
-        std::vector<std::filesystem::path> additionalLibrariePaths;
+        std::vector<std::filesystem::path> additionalLibrariesPaths;
         std::vector<std::string> librariesToLink;
         std::vector<std::string> sharedLibrariesToLink;
 
-        std::vector<std::string> unDefinitions;
+        std::vector<std::string> undefinitions;
         std::unordered_map<std::string, std::string> definitions;
 
         bool bExportAll;
