@@ -10,6 +10,7 @@
 
 #include <filesystem>
 #include <iostream>
+#include <string>
 #include <unordered_set>
 #include <algorithm>
 
@@ -111,9 +112,17 @@ OBT::UnitLinkInfo AppUnitCompiler::CreateLinkInfo(const std::string& unitName, O
     AddUnitStaticLibDeps(modAddedUnits, modDependencyScheduler, linkInfo.additionalLibraryDirs, unitName, true);
     if (bRemoveUnusedModules)
     {
+        std::unordered_set<std::string> usedModules;
+
+        for (const auto& [mod, modInfo] : modInfos.modules)
+        {
+            usedModules.insert(mod);
+            usedModules.insert(modInfo.dependencies.begin(), modInfo.dependencies.end());
+        }
+
         for (const auto& mod : modDependencyScheduler.GetNodes())
         {
-            if (!modInfos.modules.contains(mod))
+            if (!usedModules.contains(mod))
                 modDependencyScheduler.RemoveNode(mod);
         }
     }
