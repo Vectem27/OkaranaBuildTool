@@ -23,9 +23,10 @@ ProjectModuleManager::ProjectModuleManager(
     const IConfigReaderFactory& configReaderFactory,
     const IBuildConfigManager& buildConfigManager, 
     const IUnitManager& unitManager, 
-    const std::vector<fs::path>& scriptToReadBefore)
+    const std::vector<fs::path>& scriptToReadBefore,
+    bool bIncludeUnitTests)
     : mainUnit(mainUnit), configReaderFactory(configReaderFactory), 
-      buildConfigManager(buildConfigManager), unitManager(unitManager), scriptToReadBefore(scriptToReadBefore)
+      buildConfigManager(buildConfigManager), unitManager(unitManager), scriptToReadBefore(scriptToReadBefore), bIncludeUnitTests(bIncludeUnitTests)
 {
     AddUnitModules(mainUnit);
 }
@@ -53,15 +54,19 @@ std::unordered_set<std::string> ProjectModuleManager::GetModuleNames() const
 
 void ProjectModuleManager::AddUnitModules(const std::string& unit)
 {   
-    static std::unordered_set<std::string> alreadyAddedUnits;
     if (alreadyAddedUnits.contains(unit))
         return;
     alreadyAddedUnits.insert(unit);
 
     UnitRules unitRules = unitManager.GetUnitRules(unit);
 
+    const std::unordered_set<ModuleType> unitTestModuleTypes = { ModuleType::TEST, ModuleType::EXECUTABLE_TEST };
+
     for(const auto& [modName, modInfo] : unitRules.modules)
     {   
+        if (!bIncludeUnitTests && unitTestModuleTypes.contains(modInfo.moduleType))
+            continue;
+
         std::cout << "Adding module '" << modName << "' as '" << unit << "' dependency" << std::endl;
         if (modulesRules.contains(modName))
             throw BuildException("Multiple modules with the same name : " + modName);
@@ -110,7 +115,12 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
         configReader->Read(script);
 
     UnitConfig unitConfig = buildConfigManager.GetUnitConfig(unitRules.unitType);
-    const auto moduleDirectories = unitConfig.modulesConfig.GetRealModuleDirectories(moduleName);
+    auto moduleDirectories = unitConfig.modulesConfig.GetRealModuleDirectories(moduleName);
+    if (bIncludeUnitTests)
+    {
+        auto unitTestsModuleDirectories = unitConfig.modulesConfig.GetRealUnitTestsModuleDirectories(moduleName);
+        moduleDirectories.insert(moduleDirectories.end(), unitTestsModuleDirectories.begin(), unitTestsModuleDirectories.end());
+    }
     const fs::path moduleFileName = unitConfig.modulesConfig.GetRealModuleRulesFileName(moduleName);
 
     fs::path moduleRootPath;

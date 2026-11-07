@@ -13,9 +13,14 @@ namespace OBT
         std::string moduleRulesFileName;
         std::string moduleRulesFieldName;
 
+        std::optional<std::vector<std::filesystem::path>> unitTestModuleDirs;
+
+
         std::vector<std::filesystem::path> GetRealModuleDirectories(const std::string& moduleName) const;
         std::filesystem::path GetRealModuleRulesFileName(const std::string& moduleName) const;
         std::string GetRealModuleRulesFieldName(const std::string& moduleName) const;
+
+        std::vector<std::filesystem::path> GetRealUnitTestsModuleDirectories(const std::string& moduleName) const;
     };
 
     struct TargetConfig

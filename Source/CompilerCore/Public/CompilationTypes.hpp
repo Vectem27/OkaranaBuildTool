@@ -69,6 +69,7 @@ namespace OBT
     struct UnitLinkInfo
     {
         std::string unitName;
+        std::string outputName;
         std::filesystem::path outputDir;
 
         CompilationTargetInfo target;

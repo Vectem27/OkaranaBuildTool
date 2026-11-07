@@ -33,6 +33,9 @@ public:
     std::string GetTargetEnvironment() const;
     std::string GetToolchain() const;
 
+    bool GetCompileUnitTests() const { return bCompileUnitTests || bCompileOnlyTests; }
+    bool GetCompileOnlyTests() const { return bCompileOnlyTests; }
+
     BuildCmd& onBuild(std::function<void(const BuildCmd&)> callback);
 private:
     std::vector<std::tuple<std::filesystem::path, std::string, std::string, std::string>> dependencies;
@@ -46,6 +49,9 @@ private:
     std::string envTarget;
     std::string cpuTarget;
     std::string toolchain;
+
+    bool bCompileUnitTests;
+    bool bCompileOnlyTests;
 
     std::filesystem::path configFile;
     std::function<void(const BuildCmd&)> callback;

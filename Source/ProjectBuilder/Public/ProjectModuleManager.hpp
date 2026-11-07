@@ -1,6 +1,7 @@
 #pragma once
 
 #include "IModuleManager.hpp"
+#include "IUnitManager.hpp"
 
 #include <filesystem>
 #include <string>
@@ -21,7 +22,8 @@ namespace OBT
             const IConfigReaderFactory& configReaderFactory,
             const IBuildConfigManager& buildConfigManager, 
             const IUnitManager& unitManager, 
-            const std::vector<std::filesystem::path>& scriptToReadBefore);
+            const std::vector<std::filesystem::path>& scriptToReadBefore, 
+            bool bIncludeUnitTests);
 
         virtual ModuleRules GetModuleRules(const std::string& moduleName) const override;
         virtual std::unordered_set<std::string> GetModuleNames() const override;
@@ -38,6 +40,10 @@ namespace OBT
         const IUnitManager& unitManager;
         std::vector<std::filesystem::path> scriptToReadBefore;
 
+        bool bIncludeUnitTests;
+
         std::unordered_map<std::string, ModuleRules> modulesRules;
+        std::unordered_set<std::string> alreadyAddedUnits{};
+
     };
 }

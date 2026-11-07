@@ -64,6 +64,11 @@ namespace OBT
             return unitRootPath / "Build" / target.targetName / target.system / (target.cpuArchitecture + (!target.environment.empty() ? "-" + target.environment : ""));
         }
 
+        std::filesystem::path GetTestBuildDirectory() const
+        {
+            return GetBuildDirectory() / "UnitTests";
+        }
+
         std::filesystem::path GetBuildMetaFile() const
         {
             return GetBuildDirectory() / "build.meta";

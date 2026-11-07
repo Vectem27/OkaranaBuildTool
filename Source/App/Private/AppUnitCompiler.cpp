@@ -92,6 +92,7 @@ OBT::UnitLinkInfo AppUnitCompiler::CreateLinkInfo(const std::string& unitName, O
 
     OBT::UnitLinkInfo linkInfo {
         .unitName = unitName,
+        .outputName = unitName,
         .outputDir = buildOutput,
         .target = {unitRules.target.system, unitRules.target.cpuArchitecture, unitRules.target.cpu, unitRules.target.environment},
         .optimisationLevelOverride = "Fast",
@@ -110,7 +111,7 @@ OBT::UnitLinkInfo AppUnitCompiler::CreateLinkInfo(const std::string& unitName, O
     AddUnitStaticLibDeps(modAddedUnits, modDependencyScheduler, linkInfo.additionalLibraryDirs, unitName, true);
     if (bRemoveUnusedModules)
     {
-        for (const auto& mod : modAddedUnits)
+        for (const auto& mod : modDependencyScheduler.GetNodes())
         {
             if (!modInfos.modules.contains(mod))
                 modDependencyScheduler.RemoveNode(mod);
@@ -163,8 +164,11 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
 
     const fs::path& buildOutput = unitRules.GetBuildDirectory();
 
-    for(const auto& [modName, _] : unitRules.modules)
-        CompileModule(unitRules.target, buildOutput, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);
+    for(const auto& [modName, modInfo] : unitRules.modules)
+    {
+        if (modInfo.moduleType == OBT::ModuleType::REGULAR)
+            CompileModule(unitRules.target, buildOutput, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);
+    }
     
     if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
     {
@@ -188,7 +192,9 @@ void AppUnitCompiler::CompileUnitTest(const std::string& unitName, const std::st
     OBT::UnitRules unitRules = unitManager.GetUnitRules(unitName);
     const OBT::UnitConfig unitConfig = configManager.GetUnitConfig(unitRules.unitType);
 
-    const fs::path& buildOutput = unitRules.GetBuildDirectory() / "Test";
+    const fs::path& buildOutput = unitRules.GetTestBuildDirectory();
+    if (!fs::exists(buildOutput))
+        fs::create_directories(buildOutput);
 
     auto testModuleInfos = moduleDependencyHelper.GetModuleRecursiveInformations(testModuleName, true);
 
@@ -202,6 +208,9 @@ void AppUnitCompiler::CompileUnitTest(const std::string& unitName, const std::st
 
     bool bRemoveUnusedModules = true;
     OBT::UnitLinkInfo linkInfo = CreateLinkInfo(unitName, OBT::LinkType::EXECUTABLE, buildOutput, testModuleInfos, bRemoveUnusedModules);
+
+    linkInfo.additionalLibraryDirs.push_back(buildOutput / MOD_REL_OUT_PATH / "lib");
+    linkInfo.outputName = testModuleName;
 
     linker.LinkUnit(linkInfo);
 

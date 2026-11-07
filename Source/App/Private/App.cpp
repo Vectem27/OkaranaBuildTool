@@ -12,6 +12,7 @@
 #include "CompileCommandManager.hpp"
 #include "FileHelper.hpp"
 #include "IBuildConfigManager.hpp"
+#include "IUnitManager.hpp"
 #include "LuaConfigReaderFactory.hpp"
 #include "ProjectBuildConfigManager.hpp"
 #include "ProjectLuaModuleCompiler.hpp"
@@ -28,7 +29,10 @@ void App::Build(const AppBuildData& buildData)
 {    
     std::cout << "=====================================================\n\n" << std::flush;
 
-    std::cout << "Build Start\n";
+    if (buildData.bCompileUnitTests)
+        std::cout << "Unit tests build Start\n";
+    else
+        std::cout << "Build Start\n";
 
     std::cout << "Config file path: " << buildData.configFile << '\n';
     std::cout << "Projet root: " << buildData.rootPath << '\n';
@@ -63,8 +67,6 @@ void App::Build(const AppBuildData& buildData)
         throw std::runtime_error("Target config doesn't exist for : " + buildData.unitType);
 
     fs::path targetFile = targetConfig.value().GetRealTargetRulesFilePath(buildData.target);
-
-
 
     OBT::ManagerUnitInfo mainUnitInfo{
         .unitName = buildData.unitName,
@@ -103,7 +105,10 @@ void App::Build(const AppBuildData& buildData)
     if(!unitManager.Process())
         throw std::runtime_error("Unknown unit manager processing error : Processing failed");
 
-    OBT::ProjectModuleManager moduleManager(mainUnitInfo.unitName, *luaConfigReaderFactory, buildConfigManager, unitManager, std::vector<fs::path>({buildData.configFile}));
+    OBT::ProjectModuleManager moduleManager(mainUnitInfo.unitName, *luaConfigReaderFactory, 
+            buildConfigManager, unitManager, 
+            std::vector<fs::path>({buildData.configFile}), 
+            buildData.bCompileUnitTests);
     
     for (const auto& depData : buildData.dependencies)
         moduleManager.AddUnitModules(depData.unitName);
@@ -129,7 +134,8 @@ void App::Build(const AppBuildData& buildData)
     }
 
 
-    OBT::ProjectModuleDependencyHelper moduleDependencyHelper(buildConfigManager, moduleManager, unitManager);
+    OBT::ProjectModuleDependencyHelper moduleDependencyHelper(
+        buildConfigManager, moduleManager, unitManager, buildData.bCompileUnitTests);
 
     AppUnitCompiler comp(buildConfigManager, *modCompiler, moduleManager, unitManager,*linker, moduleDependencyHelper);
     
@@ -166,6 +172,41 @@ void App::Build(const AppBuildData& buildData)
             fs::create_directories(dest.parent_path());
 
         fs::copy_file(dir, dest, fs::copy_options::overwrite_existing);
+    }
+
+    if (buildData.bCompileUnitTests)
+    {
+
+        std::vector<OBT::UnitRules> unitRulesToCompile;
+        unitRulesToCompile.reserve(unitToCompile.size() + 1);
+
+        unitRulesToCompile.push_back(mainUnitRules);
+
+        for (const auto& subUnitName : unitToCompile)
+            unitRulesToCompile.push_back(unitManager.GetUnitRules(subUnitName));
+
+        bool bContainTests = false;
+
+        for (const auto& unitRules : unitRulesToCompile)
+        {
+            auto testBuildDir = unitRules.GetTestBuildDirectory();
+            if (std::filesystem::is_directory(testBuildDir))
+                std::filesystem::remove_all(testBuildDir);
+
+            for (const auto& [mod, modInfo] : unitRules.modules)
+            {
+                if (modInfo.moduleType == OBT::ModuleType::EXECUTABLE_TEST)
+                {
+                    bContainTests = true;
+                    comp.CompileUnitTest(buildData.unitName, mod);
+                }
+            }
+        }
+
+        if (!bContainTests)
+            throw std::runtime_error("No executable tests found for unit: " + buildData.unitName);
+
+        return;
     }
 
     OBT::CompileCommandManager compileCommandManager(buildOutput / "compile_commands.json");

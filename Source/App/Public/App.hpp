@@ -28,6 +28,8 @@ struct AppBuildData
     std::string toolchain;
 
     std::vector<BuildDependency> dependencies;
+
+    bool bCompileUnitTests = false;
 };
 
 class App

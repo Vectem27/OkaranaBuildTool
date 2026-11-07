@@ -20,8 +20,11 @@ namespace OBT
         ModuleRecursiveInformations result;
         UnitRules unitRules = unitManager.GetUnitRules(unitName);
         
-        for (const auto& [modName, _] : unitRules.modules)
+        for (const auto& [modName, modInfo] : unitRules.modules)
         {
+            if (!bIncludeUnitTests && modInfo.moduleType != OBT::ModuleType::REGULAR)
+                continue;
+
             CollectModuleRecursiveInformations(result, modName, true, 
                 [&](const UnitConfig&, const UnitRules& unitRules, const ModuleRules&){ 
                     return unitRules.name != unitName && bIgnoreDependencyUnits;

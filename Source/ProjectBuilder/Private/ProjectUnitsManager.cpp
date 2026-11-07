@@ -95,6 +95,9 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo, bool
     const std::string UNIT_DEFINITIONS_FIELD = "Definitions";
     const std::string UNIT_UNDEFINITIONS_FIELD = "Undefinitions";
 
+    const std::string UNIT_UNITTEST_MODULES_FIELD = "UnitTestModules";
+    const std::string UNIT_UNITTEST_MODULES_CONTAIN_TESTS_FIELD = "ContainTests";
+
     UnitRules result;
     result.name = unitInfo.unitName;
     result.unitType = unitInfo.unitType;
@@ -184,9 +187,24 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo, bool
         ConfigTable moduleInfo = field.GetAsTable();
 
         result.modules[moduleName] = UnitModuleData{
-            .moduleName = moduleName
+            .moduleName = moduleName,
+            .moduleType = ModuleType::REGULAR,
         };  
     });
+
+    if (unitRulesField.HasField(UNIT_UNITTEST_MODULES_FIELD))
+    {
+        ConfigTable unitTestsModulesField = unitRulesField.GetField(UNIT_UNITTEST_MODULES_FIELD).GetAsTable();
+        unitTestsModulesField.Each([&, this](const std::string& moduleName, ConfigField& field) {
+            ConfigTable moduleInfo = field.GetAsTable();
+            bool bContainTests = moduleInfo.GetField(UNIT_UNITTEST_MODULES_CONTAIN_TESTS_FIELD).GetAsBool();
+
+            result.modules[moduleName] = UnitModuleData{
+                .moduleName = moduleName,
+                .moduleType = bContainTests ? ModuleType::EXECUTABLE_TEST : ModuleType::TEST
+            };  
+        });
+    }
 
     // Read Sub-units
 
@@ -195,7 +213,7 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo, bool
         if (!unitRulesField.HasField(subUnitConfig.fieldName))
             continue;
 
-        ConfigTable subUnitField = unitRulesField.GetField(subUnitConfig.fieldName);
+        ConfigTable subUnitField = unitRulesField.GetField(subUnitConfig.fieldName).GetAsTable();
         subUnitField.Each([&, this](const std::string& subUnitName, ConfigField& field) {
             if (unprocessedUnits.contains(subUnitName) || unitsRules.contains(subUnitName))
                 throw BuildException("Multiple units with the same name : " + subUnitName);

@@ -13,7 +13,7 @@ using namespace OBT;
 
 void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
 {
-    std::cout << "Start unit link : " << info.unitName << std::endl;
+    std::cout << "Start unit link '" << info.outputName << "' for unit '" << info.unitName << "'" << std::endl;
 
     TCInput tcInputs{
         .targetOs = info.target.operatingSystem,
@@ -76,7 +76,7 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
         std::filesystem::create_directories(info.outputDir);
 
     sol::table input = lua.create_table();
-    input["OutputName"] = info.unitName;
+    input["OutputName"] = info.outputName;
     input["OutputDir"] = info.outputDir.string();
     
     input["Architecture"] = info.target.cpuArchitecture;
@@ -147,5 +147,5 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
     std::cout << "    Command : " << cmd << std::endl;
 #endif
     if(Process::Execute(cmd) != EXIT_SUCCESS)
-        throw CompilationException("Failed to link unit : " + info.unitName);
+        throw CompilationException("Failed to link '" + info.outputName + "' for unit '" + info.unitName + "'");
 }

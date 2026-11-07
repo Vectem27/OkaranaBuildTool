@@ -23,8 +23,8 @@ namespace OBT
     public:
         ProjectModuleDependencyHelper(const OBT::IBuildConfigManager& configManager, 
             const OBT::IModuleManager& modManager,
-            const OBT::IUnitManager& unitManager
-        ) : configManager(configManager), modManager(modManager), unitManager(unitManager) {}
+            const OBT::IUnitManager& unitManager, bool bIncludeUnitTests
+        ) : configManager(configManager), modManager(modManager), unitManager(unitManager), bIncludeUnitTests(bIncludeUnitTests) {}
 
         struct LibraryInformations
         {
@@ -72,5 +72,6 @@ namespace OBT
         const OBT::IBuildConfigManager& configManager;
         const OBT::IModuleManager& modManager;
         const OBT::IUnitManager& unitManager;
+        bool bIncludeUnitTests;
     };
 }

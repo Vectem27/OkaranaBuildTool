@@ -11,7 +11,17 @@ std::vector<std::filesystem::path> ModuleConfig::GetRealModuleDirectories(const 
     for (const auto& moduleDir : moduleDirs)
         res.push_back(ResolveStringVariable(moduleDir.string(), "ModuleName", moduleName));
     return res;
-    //return ResolveStringVariable(moduleDir, "ModuleName", moduleName);
+}
+
+std::vector<std::filesystem::path> ModuleConfig::GetRealUnitTestsModuleDirectories(const std::string& moduleName) const
+{
+    if (!unitTestModuleDirs.has_value())
+        return {};
+
+    std::vector<std::filesystem::path> res;
+    for (const auto& moduleDir : unitTestModuleDirs.value())
+        res.push_back(ResolveStringVariable(moduleDir.string(), "ModuleName", moduleName));
+    return res;
 }
 
 std::filesystem::path ModuleConfig::GetRealModuleRulesFileName(const std::string& moduleName) const
