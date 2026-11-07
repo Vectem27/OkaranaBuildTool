@@ -96,18 +96,16 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
     if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
     {
         std::cout << "Finished" << std::endl;
-        // Create a unit archive for static build
         return;
     }
 
-    const fs::path moduleBuildOutputDir = buildOutput / MOD_REL_OUT_PATH;
 
     OBT::UnitLinkInfo linkInfo {
         .unitName = unitName,
         .outputDir = buildOutput,
         .target = {unitRules.target.system, unitRules.target.cpuArchitecture, unitRules.target.cpu, unitRules.target.environment},
         .optimisationLevelOverride = "Fast",
-        .additionalLibraryDirs = {moduleBuildOutputDir / "lib" },
+        .additionalLibraryDirs = {},
         .libGroups = {},
         .sharedLibs = {},
         .runPaths = {}, // TODO: Add run paths into BuildConfig.lua
@@ -131,11 +129,6 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
     linkInfo.sharedLibs.insert(linkInfo.sharedLibs.end(), modInfos.additionalSharedLibraries.begin(), modInfos.additionalSharedLibraries.end());
 
     auto libGroups = modDependencyScheduler.Schedule();
-
-    OBT::ProjectDependencyScheduler unitDependencyScheduler;
-    std::unordered_set<std::string> addedUnits;
-
-    AddUnitLinkDeps(addedUnits, unitDependencyScheduler, unitName, true);
 
     for (const auto& libGrp : libGroups)
     {
@@ -164,8 +157,6 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
             linkInfo.optimisationLevelOverride = value;
         else if (name == "AddDebugInfo")
             linkInfo.addDebugInfo = value == "true";
-        else if (name == "AdditionalInformation")
-            linkInfo.additionalInformation.emplace_back(name, value);
         else
             linkInfo.additionalInformation.emplace_back(name, value);
     }
@@ -235,7 +226,7 @@ void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
                 if (bIgnore)
                     continue;
 
-                // TODO: Make this dynamic en extenssible
+                // TODO: Make this dynamic and extensible
                 if (path.extension() == ".c")
                     compInfo.filesToCompile.emplace_back(path, path.stem().string() + ".o", "C");
                 else if (path.extension() == ".cpp")
@@ -256,8 +247,6 @@ void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
             compInfo.floatingPointModelOverride = value;
         else if (name == "AddDebugInfo")
             compInfo.addDebugInfo = value == "true";
-        else if (name == "AdditionalInformation")
-            compInfo.additionalInformation.emplace_back(name, value);
         else
             compInfo.additionalInformation.emplace_back(name, value);
     }
@@ -265,79 +254,6 @@ void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
     // TODO: Add optimisation option module overrides
 
     modCompiler.CompileModule(compInfo);
-}
-
-
-void AppUnitCompiler::AddModuleInclude(
-    std::unordered_set<std::string>& addedModules, std::unordered_set<fs::path>& includes, 
-    const std::string& modName, 
-    bool bRecursive, bool bAddPrivate)
-{
-    if (addedModules.contains(modName))
-        return;
-
-    addedModules.insert(modName);
-
-    auto modRules = modManager.GetModuleRules(modName);
-
-    for (const auto& codeDir : modRules.codeDirectories)
-    {
-        fs::path codeRoot = modRules.rootDir / codeDir;
-        if (!fs::exists(codeRoot))
-            continue;
-
-        for (const auto& incPath : modRules.publicIncludePaths)
-        {
-            if (!fs::exists(codeRoot / incPath))
-                continue;
-            includes.insert(codeRoot / incPath);
-        }
-
-        if (bAddPrivate)
-        {
-            for (const auto& incPath : modRules.privateIncludePaths)
-            {
-                if (!fs::exists(codeRoot / incPath))
-                    continue;
-                includes.insert(codeRoot / incPath);
-            }
-        }
-    }
-
-
-    for (const auto& modDep : modRules.publicDependencies)
-        AddModuleInclude(addedModules, includes, modDep, bRecursive);
-
-    if (!bAddPrivate)
-        return;
-
-    for (const auto& modDep : modRules.privateDependencies)
-        AddModuleInclude(addedModules, includes, modDep, bRecursive);
-}
-
-
-void AppUnitCompiler::AddUnitLinkDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, const std::string& unitName, bool bIgnoreFirst)
-{
-    if (addedUnits.contains(unitName))
-        return;
-
-    addedUnits.insert(unitName);
-
-    const auto unitRules = unitManager.GetUnitRules(unitName);
-    const auto unitConfig = configManager.GetUnitConfig(unitRules.unitType);
-
-    if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
-        return;
-
-    if (!bIgnoreFirst)
-        scheduler.AddNode(unitName);
-
-    for (const auto& [depName, info] : unitRules.dependencyUnits)
-    {
-        if(!bIgnoreFirst)
-            scheduler.AddDependency(unitName, depName);
-        AddUnitLinkDeps(addedUnits, scheduler, depName);
-    }
 }
 
 void AppUnitCompiler::AddUnitStaticLibDeps(
@@ -352,6 +268,8 @@ void AppUnitCompiler::AddUnitStaticLibDeps(
     auto unitRules = unitManager.GetUnitRules(unitName);
     auto unitConfig = configManager.GetUnitConfig(unitRules.unitType);
 
+    const fs::path moduleBuildOutputDir = unitManager.GetUnitRules(unitName).GetBuildDirectory() / MOD_REL_OUT_PATH;
+
     if (!bIsFirst && unitConfig.buildType != OBT::UnitBuildType::STATIC)
     {
         if (unitConfig.buildType != OBT::UnitBuildType::SHARED)
@@ -360,9 +278,10 @@ void AppUnitCompiler::AddUnitStaticLibDeps(
         additionalLibraryDirs.push_back(unitManager.GetUnitRules(unitName).GetBuildDirectory());
         bSharedUnit = true;
     }
-    else if (!bIsFirst)
-        additionalLibraryDirs.push_back(unitManager.GetUnitRules(unitName).GetBuildDirectory() / MOD_REL_OUT_PATH / "lib");
-
+    else // Add the module build output directory for static libraries and the main unit
+        additionalLibraryDirs.push_back(moduleBuildOutputDir / "lib");
+    
+    
     auto unitModulesInfos = moduleDependencyHelper.GetUnitModulesRecursiveInformations(unitName, true);
 
     if (!bSharedUnit)

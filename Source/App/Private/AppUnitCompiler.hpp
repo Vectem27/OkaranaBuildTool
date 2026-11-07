@@ -30,10 +30,6 @@ public:
     void CompileUnit(const std::string& unitName);
 
 protected:
-    void AddModuleInclude(std::unordered_set<std::string>& addedModules, std::unordered_set<std::filesystem::path>& includes, 
-        const std::string& modName, bool bRecursive, bool addPrivate = false);
-    void AddUnitLinkDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler,
-        const std::string& unitName, bool bIgnoreFirst = false);
     void AddUnitStaticLibDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, 
         std::vector<std::filesystem::path>& additionalLibraryDirs, 
         const std::string& unitName, bool bIsFirst = false, bool bSharedUnit = false);
