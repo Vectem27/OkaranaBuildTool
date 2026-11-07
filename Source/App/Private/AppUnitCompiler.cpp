@@ -83,22 +83,12 @@ AppUnitCompiler::AppUnitCompiler(
 {
 }
 
-void AppUnitCompiler::CompileUnit(const std::string& unitName)
+OBT::UnitLinkInfo AppUnitCompiler::CreateLinkInfo(const std::string& unitName, OBT::LinkType linkType, 
+    std::filesystem::path buildOutput,
+    OBT::ProjectModuleDependencyHelper::ModuleRecursiveInformations modInfos, bool bRemoveUnusedModules)
 {
-    const OBT::UnitRules unitRules = unitManager.GetUnitRules(unitName);
-    const OBT::UnitConfig unitConfig = configManager.GetUnitConfig(unitRules.unitType);
-
-    const fs::path& buildOutput = unitRules.GetBuildDirectory();
-
-    for(const auto& [modName, _] : unitRules.modules)
-        CompileModule(unitRules.target, buildOutput, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);
-    
-    if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
-    {
-        std::cout << "Finished" << std::endl;
-        return;
-    }
-
+    const auto unitRules = unitManager.GetUnitRules(unitName);
+    const auto unitConfig = unitRules.target;
 
     OBT::UnitLinkInfo linkInfo {
         .unitName = unitName,
@@ -111,19 +101,21 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
         .runPaths = {}, // TODO: Add run paths into BuildConfig.lua
         .toolchainOverride = unitRules.target.toolchain,
         .addDebugInfo = false,
-        .linkType = OBT::LinkType::EXECUTABLE,
+        .linkType = linkType,
         .additionalInformation = {}
     };
-
-    if (unitConfig.buildType == OBT::UnitBuildType::SHARED)
-        linkInfo.linkType = OBT::LinkType::SHARED;
-    
-    auto  modInfos = moduleDependencyHelper.GetUnitModulesRecursiveInformations(unitName, false);
 
     OBT::ProjectDependencyScheduler modDependencyScheduler;
     std::unordered_set<std::string> modAddedUnits; // Used by the function only
     AddUnitStaticLibDeps(modAddedUnits, modDependencyScheduler, linkInfo.additionalLibraryDirs, unitName, true);
-
+    if (bRemoveUnusedModules)
+    {
+        for (const auto& mod : modAddedUnits)
+        {
+            if (!modInfos.modules.contains(mod))
+                modDependencyScheduler.RemoveNode(mod);
+        }
+    }
 
     linkInfo.additionalLibraryDirs.insert(linkInfo.additionalLibraryDirs.end(), modInfos.additionalLibraryPaths.begin(), modInfos.additionalLibraryPaths.end());
     linkInfo.sharedLibs.insert(linkInfo.sharedLibs.end(), modInfos.additionalSharedLibraries.begin(), modInfos.additionalSharedLibraries.end());
@@ -160,6 +152,56 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
         else
             linkInfo.additionalInformation.emplace_back(name, value);
     }
+
+    return linkInfo;
+}
+
+void AppUnitCompiler::CompileUnit(const std::string& unitName)
+{
+    const OBT::UnitRules unitRules = unitManager.GetUnitRules(unitName);
+    const OBT::UnitConfig unitConfig = configManager.GetUnitConfig(unitRules.unitType);
+
+    const fs::path& buildOutput = unitRules.GetBuildDirectory();
+
+    for(const auto& [modName, _] : unitRules.modules)
+        CompileModule(unitRules.target, buildOutput, modName, unitConfig.buildType == OBT::UnitBuildType::SHARED);
+    
+    if (unitConfig.buildType == OBT::UnitBuildType::STATIC)
+    {
+        std::cout << "Finished" << std::endl;
+        return;
+    }
+
+    OBT::UnitLinkInfo linkInfo = CreateLinkInfo(
+        unitName, 
+        unitConfig.buildType == OBT::UnitBuildType::SHARED ? OBT::LinkType::SHARED : OBT::LinkType::EXECUTABLE, 
+        buildOutput,
+        moduleDependencyHelper.GetUnitModulesRecursiveInformations(unitName, false));
+    
+    linker.LinkUnit(linkInfo);
+
+    std::cout << "Finished" << std::endl;
+}
+
+void AppUnitCompiler::CompileUnitTest(const std::string& unitName, const std::string& testModuleName)
+{
+    OBT::UnitRules unitRules = unitManager.GetUnitRules(unitName);
+    const OBT::UnitConfig unitConfig = configManager.GetUnitConfig(unitRules.unitType);
+
+    const fs::path& buildOutput = unitRules.GetBuildDirectory() / "Test";
+
+    auto testModuleInfos = moduleDependencyHelper.GetModuleRecursiveInformations(testModuleName, true);
+
+    for (const auto& [modName, modInfo] : testModuleInfos.modules)
+    {
+        const auto modType = unitRules.modules[modName].moduleType;
+
+        if (modType == OBT::ModuleType::TEST || modType == OBT::ModuleType::EXECUTABLE_TEST)
+            CompileModule(unitRules.target, buildOutput, modName, false);
+    }
+
+    bool bRemoveUnusedModules = true;
+    OBT::UnitLinkInfo linkInfo = CreateLinkInfo(unitName, OBT::LinkType::EXECUTABLE, buildOutput, testModuleInfos, bRemoveUnusedModules);
 
     linker.LinkUnit(linkInfo);
 

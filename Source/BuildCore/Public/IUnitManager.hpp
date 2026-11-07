@@ -15,9 +15,18 @@ namespace OBT
         bool bCompile;
     };
 
+    enum class ModuleType
+    {
+        REGULAR,
+        TEST,
+        EXECUTABLE_TEST
+    };
+
     struct UnitModuleData
     {
         std::string moduleName;
+
+        ModuleType moduleType;
     };
 
     struct TargetInfo

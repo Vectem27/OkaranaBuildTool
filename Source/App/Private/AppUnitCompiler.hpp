@@ -1,5 +1,9 @@
 #pragma once
 
+#include "CompilationTypes.hpp"
+#include "IBuildConfigManager.hpp"
+#include "ProjectModuleDependencyHelper.hpp"
+
 #include <string>
 #include <filesystem>
 #include <unordered_set>
@@ -28,6 +32,7 @@ public:
         OBT::ProjectModuleDependencyHelper& moduleDependencyHelper);
 
     void CompileUnit(const std::string& unitName);
+    void CompileUnitTest(const std::string& unitName, const std::string& testModuleName);
 
 protected:
     void AddUnitStaticLibDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, 
@@ -35,6 +40,10 @@ protected:
         const std::string& unitName, bool bIsFirst = false, bool bSharedUnit = false);
     void CompileModule(OBT::TargetInfo target,
         const std::filesystem::path& buildOutputDir, const std::string& modName, bool bCompileForSharedUnit);
+
+    OBT::UnitLinkInfo CreateLinkInfo(const std::string& unitName, OBT::LinkType linkType, 
+        std::filesystem::path buildOutput,
+        OBT::ProjectModuleDependencyHelper::ModuleRecursiveInformations modInfos, bool bRemoveUnusedModules = false);
 
 private:
     const OBT::IBuildConfigManager& configManager;
