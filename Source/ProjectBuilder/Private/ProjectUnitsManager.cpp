@@ -197,7 +197,9 @@ UnitRules ProjectUnitsManager::ProcessUnit(const ManagerUnitInfo& unitInfo, bool
         ConfigTable unitTestsModulesField = unitRulesField.GetField(UNIT_UNITTEST_MODULES_FIELD).GetAsTable();
         unitTestsModulesField.Each([&, this](const std::string& moduleName, ConfigField& field) {
             ConfigTable moduleInfo = field.GetAsTable();
-            bool bContainTests = moduleInfo.GetField(UNIT_UNITTEST_MODULES_CONTAIN_TESTS_FIELD).GetAsBool();
+            bool bContainTests = false;
+            if (moduleInfo.HasField(UNIT_UNITTEST_MODULES_CONTAIN_TESTS_FIELD))
+                bContainTests = moduleInfo.GetField(UNIT_UNITTEST_MODULES_CONTAIN_TESTS_FIELD).GetAsBool();
 
             result.modules[moduleName] = UnitModuleData{
                 .moduleName = moduleName,

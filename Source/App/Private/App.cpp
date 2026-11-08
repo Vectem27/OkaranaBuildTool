@@ -174,8 +174,13 @@ void App::Build(const AppBuildData& buildData)
         fs::copy_file(dir, dest, fs::copy_options::overwrite_existing);
     }
 
+    OBT::CompileCommandManager compileCommandManager(buildOutput / "compile_commands.json");
+    modCompiler->SetCompileCommandManager(&compileCommandManager);
+
     if (buildData.bCompileUnitTests)
     {
+        if (fs::exists(buildOutput / "compile_commands.json"))
+            compileCommandManager.Load(buildOutput / "compile_commands.json");
 
         std::vector<OBT::UnitRules> unitRulesToCompile;
         unitRulesToCompile.reserve(unitToCompile.size() + 1);
@@ -203,15 +208,14 @@ void App::Build(const AppBuildData& buildData)
             }
         }
 
+        compileCommandManager.Save();
+        
         if (!bContainTests)
             throw std::runtime_error("No executable tests found for unit: " + buildData.unitName);
-
+        
         return;
     }
 
-    OBT::CompileCommandManager compileCommandManager(buildOutput / "compile_commands.json");
-
-    modCompiler->SetCompileCommandManager(&compileCommandManager);
 
     for (const auto& subUnitName : unitToCompile)
         comp.CompileUnit(subUnitName);
