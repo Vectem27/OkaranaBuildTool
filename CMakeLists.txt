@@ -13,6 +13,10 @@ add_compile_definitions(OBT_MAJOR_VERSION=${MAJOR_VERSION})
 add_compile_definitions(OBT_MINOR_VERSION=${MINOR_VERSION})
 add_compile_definitions(OBT_PATCH_VERSION=${PATCH_VERSION})
 
+if (ENABLE_COMMANDS_PRINT)
+    add_compile_definitions(ENABLE_COMMANDS_PRINT)
+endif()
+
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_CXX_STANDARD 20)

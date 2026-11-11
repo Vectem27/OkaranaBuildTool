@@ -230,6 +230,8 @@ void AppUnitCompiler::CompileUnitTest(const std::string& unitName, const std::st
 void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
     const fs::path& buildOutputDir, const std::string& modName, bool bCompileForSharedUnit)
 {
+    const OBT::UnitRules unitRules = unitManager.GetUnitRules(modManager.GetModuleRules(modName).unitName);
+
     auto modInfos = moduleDependencyHelper.GetModuleRecursiveInformations(modName, true);
 
     const fs::path moduleBuildOutputDir = buildOutputDir / MOD_REL_OUT_PATH;
@@ -263,6 +265,11 @@ void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
 
     for (const auto& [name, def] : modInfos.definitions)
         compInfo.definitions.emplace_back(name, def);
+    for (const auto& [name, def] : unitRules.definitions)
+        compInfo.definitions.emplace_back(name, def);
+
+    compInfo.undefinitions.insert(compInfo.undefinitions.end(), unitRules.undefinitions.begin(), unitRules.undefinitions.end());
+
 
     for (const auto& codeDir : modRules.codeDirectories)
     {
