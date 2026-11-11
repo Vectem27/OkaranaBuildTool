@@ -50,8 +50,8 @@ private:
     std::string cpuTarget;
     std::string toolchain;
 
-    bool bCompileUnitTests;
-    bool bCompileOnlyTests;
+    bool bCompileUnitTests{ false };
+    bool bCompileOnlyTests{ false };
 
     std::filesystem::path configFile;
     std::function<void(const BuildCmd&)> callback;

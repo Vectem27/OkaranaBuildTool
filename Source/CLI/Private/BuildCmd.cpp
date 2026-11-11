@@ -26,8 +26,8 @@ BuildCmd::BuildCmd(CLI::App* app)
     build->add_option("-s,--system", osTarget, "Target system (Linux, Windows, ...)");
     build->add_option("-t,--toolchain", toolchain, "Toolchain to use");
 
-    build->add_flag("--build-tests", bCompileUnitTests, "Compile unit tests");
-    build->add_flag("--only-tests", bCompileOnlyTests, "Compile only unit tests");
+    build->add_flag("--build-tests", bCompileUnitTests, "Compile unit tests")->default_val(false);
+    build->add_flag("--only-tests", bCompileOnlyTests, "Compile only unit tests")->default_val(false);
 
     build->callback([this] {
         for (const auto& [root, unitName, unitType, targetName] : this->dependencies)
