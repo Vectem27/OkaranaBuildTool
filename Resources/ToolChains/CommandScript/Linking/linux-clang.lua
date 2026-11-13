@@ -5,11 +5,11 @@ function CreateLinkOptimisationOptions(bDebug, OptiLvl, Type)
     Opt = Opt .. (Type == "Shared" and "-shared " or "")
 
     if OptiLvl == "MinSize" then
-        Opt = Opt .. "-s --gc-sections "
+        Opt = Opt .. "-s -Wl,--gc-sections "
     elseif OptiLvl == "Aggressive" then
         Opt = Opt .. "-O1 "
     elseif OptiLvl == "Fast" then
-        Opt = Opt .. "--gc-sections "
+        Opt = Opt .. "-Wl,--gc-sections "
     end
 
     return Opt
