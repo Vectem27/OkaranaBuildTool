@@ -1,13 +1,15 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(OkaranaBuildTool
-    VERSION 0.1.0
-    LANGUAGES C CXX
-)
 
 set(MAJOR_VERSION 0)
-set(MINOR_VERSION 3)
+set(MINOR_VERSION 4)
 set(PATCH_VERSION 0)
+
+
+project(OkaranaBuildTool
+    VERSION ${MAJOR_VERSION}.${MINOR_VERSION}.${PATCH_VERSION}
+    LANGUAGES C CXX
+)
 
 add_compile_definitions(OBT_MAJOR_VERSION=${MAJOR_VERSION})
 add_compile_definitions(OBT_MINOR_VERSION=${MINOR_VERSION})
