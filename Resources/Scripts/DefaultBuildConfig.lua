@@ -9,6 +9,8 @@ Units = {
         ModuleRulesFileName = "{ModuleName}.Module.lua";
         ModuleRulesFieldName = "{ModuleName}Rules";
 
+        UnitTestModuleDirectories = {"Tests/{ModuleName}"};
+
         TargetsDirectory = "Targets";
         TargetRulesFileName = "{TargetName}.Target.lua";
         TargetRulesFieldName = "{TargetName}Rules";
@@ -27,6 +29,8 @@ Units = {
         ModuleRulesFileName = "{ModuleName}.Module.lua";
         ModuleRulesFieldName = "{ModuleName}Rules";
 
+        UnitTestModuleDirectories = {"Tests/{ModuleName}"};
+        
         TargetsDirectory = "Targets";
         TargetRulesFileName = "{TargetName}.Target.lua";
         TargetRulesFieldName = "{TargetName}Rules";
