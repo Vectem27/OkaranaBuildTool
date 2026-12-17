@@ -44,6 +44,8 @@ protected:
     OBT::UnitLinkInfo CreateLinkInfo(const std::string& unitName, OBT::LinkType linkType, 
         std::filesystem::path buildOutput,
         OBT::ProjectModuleDependencyHelper::ModuleRecursiveInformations modInfos, bool bRemoveUnusedModules = false);
+    void CopyRuntimeDependencies(const std::string& unitName, const std::filesystem::path& buildOutput,
+        const OBT::ProjectModuleDependencyHelper::ModuleRecursiveInformations& modInfos);
 
 private:
     const OBT::IBuildConfigManager& configManager;

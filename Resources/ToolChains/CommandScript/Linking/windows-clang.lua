@@ -39,10 +39,6 @@ function CreateLinkCmd(Inputs)
         end
     end
 
-    for _, value in ipairs(Inputs.SharedLibs) do
-        Command = Command .. '-Wl,"' .. value .. '.lib" '
-    end
-
     if  type(Inputs.AdditionalInformation.Subsystem) == "string" and Inputs.AdditionalInformation.Subsystem ~= "" then
         Command = Command .. "-Wl,/SUBSYSTEM:" .. Inputs.AdditionalInformation.Subsystem .. " "
     else

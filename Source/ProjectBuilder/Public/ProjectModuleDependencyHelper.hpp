@@ -56,7 +56,7 @@ namespace OBT
             std::unordered_set<std::string> undefinitions;
 
             std::unordered_map<std::string, LibraryInformations> additionalStaticLibraryInfos;
-            std::unordered_set<std::string> additionalSharedLibraries;
+            std::unordered_set<std::filesystem::path> additionalSharedLibraries;
 
             std::optional<std::filesystem::path> precompiledHeader;
         };

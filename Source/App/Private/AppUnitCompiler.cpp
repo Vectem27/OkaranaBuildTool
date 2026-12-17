@@ -10,8 +10,10 @@
 
 #include <filesystem>
 #include <iostream>
+#include <cctype>
 #include <string>
 #include <unordered_set>
+#include <unordered_map>
 #include <algorithm>
 
 #define fs std::filesystem
@@ -99,7 +101,6 @@ OBT::UnitLinkInfo AppUnitCompiler::CreateLinkInfo(const std::string& unitName, O
         .optimisationLevelOverride = "Fast",
         .additionalLibraryDirs = {},
         .libGroups = {},
-        .sharedLibs = {},
         .runPaths = {}, // TODO: Add run paths into BuildConfig.lua
         .toolchainOverride = unitRules.target.toolchain,
         .addDebugInfo = false,
@@ -128,7 +129,6 @@ OBT::UnitLinkInfo AppUnitCompiler::CreateLinkInfo(const std::string& unitName, O
     }
 
     linkInfo.additionalLibraryDirs.insert(linkInfo.additionalLibraryDirs.end(), modInfos.additionalLibraryPaths.begin(), modInfos.additionalLibraryPaths.end());
-    linkInfo.sharedLibs.insert(linkInfo.sharedLibs.end(), modInfos.additionalSharedLibraries.begin(), modInfos.additionalSharedLibraries.end());
 
     auto libGroups = modDependencyScheduler.Schedule();
 
@@ -185,13 +185,15 @@ void AppUnitCompiler::CompileUnit(const std::string& unitName)
         return;
     }
 
+    const auto modInfos = moduleDependencyHelper.GetUnitModulesRecursiveInformations(unitName, false);
     OBT::UnitLinkInfo linkInfo = CreateLinkInfo(
         unitName, 
         unitConfig.buildType == OBT::UnitBuildType::SHARED ? OBT::LinkType::SHARED : OBT::LinkType::EXECUTABLE, 
         buildOutput,
-        moduleDependencyHelper.GetUnitModulesRecursiveInformations(unitName, false));
+        modInfos);
     
     linker.LinkUnit(linkInfo);
+    CopyRuntimeDependencies(unitName, buildOutput, modInfos);
 
     std::cout << "Finished" << std::endl;
 }
@@ -222,8 +224,103 @@ void AppUnitCompiler::CompileUnitTest(const std::string& unitName, const std::st
     linkInfo.outputName = testModuleName;
 
     linker.LinkUnit(linkInfo);
+    CopyRuntimeDependencies(unitName, buildOutput, testModuleInfos);
 
     std::cout << "Finished" << std::endl;
+}
+
+void AppUnitCompiler::CopyRuntimeDependencies(
+    const std::string& unitName,
+    const std::filesystem::path& buildOutput,
+    const OBT::ProjectModuleDependencyHelper::ModuleRecursiveInformations& modInfos)
+{
+    std::unordered_set<fs::path> runtimeLibraries = modInfos.additionalSharedLibraries;
+    std::unordered_set<std::string> visitedUnits;
+
+    const auto collectUnitSharedLibraries = [&](auto&& self, const std::string& currentUnit) -> void
+    {
+        if (!visitedUnits.insert(currentUnit).second)
+            return;
+
+        const OBT::UnitRules currentRules = unitManager.GetUnitRules(currentUnit);
+        const OBT::UnitConfig currentConfig = configManager.GetUnitConfig(currentRules.unitType);
+        const auto currentModuleInfos =
+            moduleDependencyHelper.GetUnitModulesRecursiveInformations(currentUnit, true);
+        runtimeLibraries.insert(
+            currentModuleInfos.additionalSharedLibraries.begin(),
+            currentModuleInfos.additionalSharedLibraries.end());
+
+        if (currentConfig.buildType == OBT::UnitBuildType::SHARED)
+        {
+            std::string system = currentRules.target.system;
+            std::transform(system.begin(), system.end(), system.begin(),
+                [](unsigned char character) { return static_cast<char>(std::tolower(character)); });
+            fs::path outputName;
+            if (system == "windows")
+                outputName = currentUnit + ".dll";
+            else if (system == "linux")
+                outputName = "lib" + currentUnit + ".so";
+            else if (system == "darwin" || system == "mac" || system == "macos")
+                outputName = "lib" + currentUnit + ".dylib";
+            else
+                throw std::runtime_error("Unsupported target system for shared unit '" + currentUnit + "'");
+
+            const fs::path sharedLibrary = currentRules.GetBuildDirectory() / outputName;
+            if (!fs::is_regular_file(sharedLibrary))
+                throw std::runtime_error(
+                    "Shared unit '" + currentUnit + "' has no runtime library at '" +
+                    sharedLibrary.string() + "'");
+
+            for (const auto& entry : fs::directory_iterator(currentRules.GetBuildDirectory()))
+            {
+                if (!entry.is_regular_file())
+                    continue;
+
+                const std::string fileName = entry.path().filename().string();
+                if (entry.path().extension() == ".dll" ||
+                    entry.path().extension() == ".dylib" ||
+                    entry.path().extension() == ".so" ||
+                    fileName.find(".so.") != std::string::npos)
+                {
+                    runtimeLibraries.insert(entry.path());
+                }
+            }
+        }
+
+        for (const auto& [dependencyName, dependencyInfo] : currentRules.dependencyUnits)
+            self(self, dependencyName);
+    };
+
+    const OBT::UnitRules unitRules = unitManager.GetUnitRules(unitName);
+    for (const auto& [dependencyName, dependencyInfo] : unitRules.dependencyUnits)
+        collectUnitSharedLibraries(collectUnitSharedLibraries, dependencyName);
+
+    std::unordered_map<fs::path, fs::path> destinations;
+    for (const auto& runtimeLibrary : runtimeLibraries)
+    {
+        if (!fs::is_regular_file(runtimeLibrary))
+            throw std::runtime_error("Runtime library not found: " + runtimeLibrary.string());
+
+        const fs::path destination = buildOutput / runtimeLibrary.filename();
+        const fs::path source = fs::weakly_canonical(runtimeLibrary);
+        const auto [it, inserted] = destinations.emplace(destination, source);
+        if (!inserted && fs::weakly_canonical(it->second) != source)
+        {
+            throw std::runtime_error(
+                "Runtime library name collision for '" + runtimeLibrary.filename().string() + "': '" +
+                it->second.string() + "' and '" + runtimeLibrary.string() + "'");
+        }
+    }
+
+    if (!fs::exists(buildOutput))
+        fs::create_directories(buildOutput);
+
+    for (const auto& [destination, source] : destinations)
+    {
+        if (fs::weakly_canonical(destination) == source)
+            continue;
+        fs::copy_file(source, destination, fs::copy_options::overwrite_existing);
+    }
 }
 
 

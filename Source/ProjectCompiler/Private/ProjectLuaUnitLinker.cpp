@@ -121,11 +121,6 @@ void ProjectLuaUnitLinker::LinkUnit(const UnitLinkInfo& info) const
     }
     input["Libs"] = libs;
 
-    sol::table sharedLibs = lua.create_table();
-    for(const auto& lib : info.sharedLibs)
-        sharedLibs.add(lib);
-    input["SharedLibs"] = sharedLibs;
-
     sol::table additionalInformation = lua.create_table();
     for (const auto& [key, value] : info.additionalInformation)
     {

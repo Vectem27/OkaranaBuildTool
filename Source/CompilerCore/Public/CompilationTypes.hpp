@@ -77,7 +77,6 @@ namespace OBT
 
         std::vector<std::filesystem::path> additionalLibraryDirs;
         std::vector<std::vector<std::pair<std::string, LibInfo>>> libGroups;
-        std::vector<std::string> sharedLibs;
 
         std::vector<std::filesystem::path> runPaths;
         std::string toolchainOverride;

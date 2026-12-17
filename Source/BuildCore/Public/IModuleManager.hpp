@@ -27,7 +27,7 @@ namespace OBT
 
         std::vector<std::filesystem::path> additionalLibrariesPaths;
         std::vector<std::string> librariesToLink;
-        std::vector<std::string> sharedLibrariesToLink;
+        std::vector<std::filesystem::path> sharedLibrariesToCopy;
 
         std::unordered_map<std::string, std::string> publicDefinitions;
         std::unordered_map<std::string, std::string> privateDefinitions;

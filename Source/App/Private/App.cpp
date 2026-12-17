@@ -140,40 +140,9 @@ void App::Build(const AppBuildData& buildData)
     AppUnitCompiler comp(buildConfigManager, *modCompiler, moduleManager, unitManager,*linker, moduleDependencyHelper);
     
 
-    std::vector<fs::path> unitSharedLibToCopy;
-    for (const auto& [depName, depRules] : unitManager.GetAllUnitRules())
-    {
-        if (depName == buildData.unitName)
-            continue;
-
-        auto config = buildConfigManager.GetUnitConfig(depRules.unitType);
-        if (config.buildType != OBT::UnitBuildType::SHARED)
-            continue;
-
-        const fs::path& buildOutput = unitManager.GetUnitRules(depName).GetBuildDirectory();
-        if (!fs::is_directory(buildOutput))
-            continue;
-        
-        for(const auto& dir : fs::directory_iterator(buildOutput))
-        {
-            if (dir.is_regular_file() && dir.path().extension() == ".so" || dir.path().extension() == ".dll" || dir.path().extension() == ".dylib")
-                unitSharedLibToCopy.push_back(dir.path());
-        }
-    }
-
-
     // Compilation
 
     const fs::path& buildOutput = unitManager.GetMainUnitRules().GetBuildDirectory();
-    for (const auto& dir : unitSharedLibToCopy)
-    {
-        fs::path dest = buildOutput / dir.filename();
-        if (!fs::exists(dest))
-            fs::create_directories(dest.parent_path());
-
-        fs::copy_file(dir, dest, fs::copy_options::overwrite_existing);
-    }
-
     OBT::CompileCommandManager compileCommandManager(buildOutput / "compile_commands.json");
     modCompiler->SetCompileCommandManager(&compileCommandManager);
 

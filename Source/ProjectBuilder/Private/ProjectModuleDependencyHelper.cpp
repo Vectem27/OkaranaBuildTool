@@ -109,7 +109,7 @@ namespace OBT
 
         outInfos.additionalLibraryPaths.insert(modRules.additionalLibrariesPaths.begin(), modRules.additionalLibrariesPaths.end());
 
-        outInfos.additionalSharedLibraries.insert(modRules.sharedLibrariesToLink.begin(), modRules.sharedLibrariesToLink.end());
+        outInfos.additionalSharedLibraries.insert(modRules.sharedLibrariesToCopy.begin(), modRules.sharedLibrariesToCopy.end());
 
         for (const auto& modDep : modRules.publicDependencies)
             CollectModuleRecursiveInformations(outInfos, modDep, false, ignoreFunction);

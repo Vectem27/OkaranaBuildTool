@@ -53,10 +53,6 @@ function CreateLinkCmd(Inputs)
         end
     end
 
-    for _, value in ipairs(Inputs.SharedLibs) do
-        Command = Command .. '-l' .. value .. ' '
-    end
-
     if (Inputs.LinkType == "Shared") then
         return Command .. "-o " .. Inputs.OutputDir .. "/" .. "lib" .. Inputs.OutputName .. ".so"
     end

@@ -11,12 +11,143 @@
 #include "FileHelper.hpp"
 
 #include <filesystem>
+#include <algorithm>
+#include <cctype>
 #include <iostream>
 #include <unordered_set>
+#include <vector>
 
 #define fs std::filesystem
 
 using namespace OBT;
+
+namespace
+{
+    std::string ToLower(std::string value)
+    {
+        std::transform(value.begin(), value.end(), value.begin(),
+            [](unsigned char character) { return static_cast<char>(std::tolower(character)); });
+        return value;
+    }
+
+    fs::path ResolveSharedLibrary(
+        const fs::path& moduleRoot,
+        const std::string& targetSystem,
+        const fs::path& sharedLibrary,
+        const std::vector<fs::path>& libraryPaths,
+        const std::string& moduleName)
+    {
+        const auto Resolve = [](const fs::path& path) {
+            return fs::weakly_canonical(path).lexically_normal();
+        };
+
+        std::vector<fs::path> searchRoots;
+        searchRoots.push_back(moduleRoot);
+        for (const auto& libraryPath : libraryPaths)
+            searchRoots.push_back(libraryPath.is_absolute() ? libraryPath : moduleRoot / libraryPath);
+
+        if (sharedLibrary.is_absolute() || sharedLibrary.has_parent_path())
+        {
+            const fs::path candidate =
+                sharedLibrary.is_absolute() ? sharedLibrary : moduleRoot / sharedLibrary;
+            if (fs::is_regular_file(candidate))
+                return Resolve(candidate);
+            throw BuildException("Failed to find shared library '" + sharedLibrary.string() +
+                "' for module '" + moduleName + "'");
+        }
+
+        if (sharedLibrary.has_extension())
+        {
+            const fs::path moduleCandidate = moduleRoot / sharedLibrary;
+            if (fs::is_regular_file(moduleCandidate))
+                return Resolve(moduleCandidate);
+
+            std::unordered_set<fs::path> matches;
+            for (const auto& libraryPath : libraryPaths)
+            {
+                const fs::path root =
+                    libraryPath.is_absolute() ? libraryPath : moduleRoot / libraryPath;
+                const fs::path candidate = root / sharedLibrary;
+                if (fs::is_regular_file(candidate))
+                    matches.insert(Resolve(candidate));
+            }
+
+            if (matches.size() == 1)
+                return *matches.begin();
+            if (matches.empty())
+                throw BuildException("Failed to find shared library '" + sharedLibrary.string() +
+                    "' for module '" + moduleName + "'");
+            throw BuildException("Ambiguous shared library '" + sharedLibrary.string() +
+                "' for module '" + moduleName + "'");
+        }
+
+        const std::string target = ToLower(targetSystem);
+        const std::string name = sharedLibrary.filename().string();
+        std::vector<std::string> exactNames;
+
+        if (target == "windows")
+        {
+            exactNames.push_back(name + ".dll");
+        }
+        else if (target == "linux")
+        {
+            exactNames.push_back("lib" + name + ".so");
+            exactNames.push_back(name + ".so");
+            if (name.starts_with("lib"))
+                exactNames.push_back(name + ".so");
+        }
+        else if (target == "darwin" || target == "mac" || target == "macos")
+        {
+            exactNames.push_back("lib" + name + ".dylib");
+            exactNames.push_back(name + ".dylib");
+            if (name.starts_with("lib"))
+                exactNames.push_back(name + ".dylib");
+        }
+        else
+        {
+            throw BuildException("Cannot resolve shared library '" + name +
+                "' for unsupported target system '" + targetSystem + "'");
+        }
+
+        std::unordered_set<fs::path> matches;
+        for (const auto& root : searchRoots)
+        {
+            if (!fs::is_directory(root))
+                continue;
+
+            for (const auto& exactName : exactNames)
+            {
+                const fs::path candidate = root / exactName;
+                if (fs::is_regular_file(candidate))
+                    matches.insert(Resolve(candidate));
+            }
+
+            if (target != "windows")
+            {
+                for (const auto& entry : fs::directory_iterator(root))
+                {
+                    if (!entry.is_regular_file())
+                        continue;
+
+                    const std::string fileName = entry.path().filename().string();
+                    for (const auto& exactName : exactNames)
+                    {
+                        if (fileName.starts_with(exactName + "."))
+                            matches.insert(Resolve(entry.path()));
+                    }
+                }
+            }
+        }
+
+        if (matches.size() == 1)
+            return *matches.begin();
+        if (matches.empty())
+            throw BuildException("Failed to find shared library '" + sharedLibrary.string() +
+                "' for module '" + moduleName + "'");
+        throw BuildException("Ambiguous shared library '" + sharedLibrary.string() +
+            "' for module '" + moduleName + "'");
+    }
+}
 
 ProjectModuleManager::ProjectModuleManager(
     const std::string& mainUnit,
@@ -203,17 +334,23 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
         });
     }
 
-    if (moduleField.HasField(MODULE_SHARED_LIBRARIES_FIELD))
-    {
-        moduleField.GetField(MODULE_SHARED_LIBRARIES_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& lib){
-            result.sharedLibrariesToLink.push_back(lib.GetAsString());
-        });
-    }
-
     if (moduleField.HasField(MODULE_LIBRARIES_PATH_FIELD))
     {
         moduleField.GetField(MODULE_LIBRARIES_PATH_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& libPath){
             result.additionalLibrariesPaths.push_back(libPath.GetAsString());
+        });
+    }
+
+    if (moduleField.HasField(MODULE_SHARED_LIBRARIES_FIELD))
+    {
+        moduleField.GetField(MODULE_SHARED_LIBRARIES_FIELD).GetAsTable().Each(
+            [&](const std::string&, ConfigField& lib){
+            result.sharedLibrariesToCopy.push_back(ResolveSharedLibrary(
+                moduleRootPath,
+                unitRules.target.system,
+                lib.GetAsString(),
+                result.additionalLibrariesPaths,
+                moduleName));
         });
     }
 
