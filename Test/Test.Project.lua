@@ -1,15 +1,14 @@
 TestUnitRules = {
     Modules = {
-        FirstModule = {
+        FirstModule = {};
+        SecondModule = {};
+    };
 
-        },
-        SecondModule = {
-            
-        }
-    },
     Plugins = {
-        PlugTest = {
-            Compile = true
-        }
-    }
+        PlugTest = {Compile = true};
+    };
+
+    UnitTestModules = {
+        FirstTestModule = {ContainTests = true};
+    };
 }

@@ -27,7 +27,13 @@ int main(int argc, char** argv)
             OnBuildCheck(cmd, buildData);
 
             App buildApp;
-            buildApp.Build(buildData);
+            if (!cmd.GetCompileOnlyTests())
+                buildApp.Build(buildData);
+            if (cmd.GetCompileUnitTests())
+            {
+                buildData.bCompileUnitTests = true;
+                buildApp.Build(buildData);
+            }
         });
 
         CLI11_PARSE(app, argc, argv);
@@ -38,12 +44,12 @@ int main(int argc, char** argv)
     }
     catch (OBT::ConfigError& e) 
     {
-        std::cerr << "Config Error" << e.what() << std::endl;
+        std::cerr << "Config Error: " << e.what() << std::endl;
         return EXIT_FAILURE;
     }
     catch (OBT::CoreException& e) 
     {
-        std::cerr << "Core Error" << e.what() << std::endl;
+        std::cerr << "Core Error: " << e.what() << std::endl;
         return EXIT_FAILURE;
     }
     catch (std::exception& e)
@@ -80,6 +86,12 @@ void OnBuildCheck(const BuildCmd& cmd, AppBuildData& buildData)
     buildData.unitName = cmd.getUnitName();
     buildData.target = cmd.getTarget();
     buildData.unitType = cmd.getUnitType();
+
+    buildData.osTarget = cmd.GetTargetSystem();
+    buildData.cpuArchitectureTarget = cmd.GetTargetCpuArchitecture();
+    buildData.cpuTarget = cmd.GetTargetCpu();
+    buildData.envTarget = cmd.GetTargetEnvironment();
+    buildData.toolchain = cmd.GetToolchain();
 
     auto dependenciesDef = cmd.getDependencies();
 

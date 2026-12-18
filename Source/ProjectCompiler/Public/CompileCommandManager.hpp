@@ -18,6 +18,7 @@ namespace OBT
     public:
         explicit CompileCommandManager(const std::filesystem::path& databasePath);
 
+        void Load(const std::filesystem::path& file);
         void AddCommand(const CompilationCommand& command);
         void Save() const;
 

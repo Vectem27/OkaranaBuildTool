@@ -12,11 +12,15 @@
 
 using namespace OBT;
 
+static int64_t GetFileModificationTime(const fs::path& filePath)
+{
+    return fs::last_write_time(filePath).time_since_epoch().count();
+}
+
 bool ProjectLuaCompilationOptimizer::IsFileUpToDate(const FileOptInfo& fileInfo) const
 {
     if (!fs::is_regular_file(fileInfo.inFile) || !fs::is_regular_file(fileInfo.outFile))
         return false;
-
 
     const fs::path metaFile = fileInfo.outFile.string() + ".meta";
 
@@ -26,7 +30,7 @@ bool ProjectLuaCompilationOptimizer::IsFileUpToDate(const FileOptInfo& fileInfo)
 
     std::string curLine;
 
-    std::unordered_map<std::filesystem::path, std::string> depHashes;
+    std::unordered_map<std::filesystem::path, std::pair<std::string, int64_t>> depHashes;
 
     bool bFileValid = false;
     bool bHashValid = false;
@@ -34,30 +38,73 @@ bool ProjectLuaCompilationOptimizer::IsFileUpToDate(const FileOptInfo& fileInfo)
 
     while (std::getline(file, curLine)) 
     {
-        if (curLine.substr(0, 4) == "FILE" && curLine.substr(5) != fileInfo.inFile)
-            return false;
-        else if (curLine.substr(0, 4) == "FILE")
-            bFileValid = true;
-
-        if (curLine.substr(0, 4) == "HASH" && curLine.substr(5) != GetFileHash(fileInfo.inFile))
-            return false;
-        else if (curLine.substr(0, 4) == "HASH")
-            bHashValid = true;
-
-        if (curLine.substr(0, 4) == "OPTS" && curLine.substr(5) != fileInfo.compileOptions)
-            return false;
-        else if (curLine.substr(0, 4) == "OPTS")
-            bOptionsValid = true;
-        
         if (curLine.substr(0, 4) == "DEPS")
         {
             std::istringstream iss(curLine.substr(5));
             std::string depFile;
             std::string depHash;
-            iss >> depFile >> depHash;
-            depHashes[depFile] = depHash;
+            uint64_t depTime;
+            iss >> depFile >> depHash >> depTime;
+            depHashes[depFile] = {depHash, depTime};
             continue;
         }
+
+        if (curLine.substr(0, 4) == "FILE" && curLine.substr(5) != fileInfo.inFile)
+            return false;
+        else if (curLine.substr(0, 4) == "FILE")
+        {
+            bFileValid = true;
+            continue;
+        }
+
+        if (!bHashValid && curLine.substr(0, 4) == "TIME" && curLine.substr(5) != std::to_string(GetFileModificationTime(fileInfo.inFile)))
+            return false;
+        else if (!bHashValid && curLine.substr(0, 4) == "TIME")
+        {
+            bHashValid = true;
+            continue;
+        }
+
+        if (!bHashValid && curLine.substr(0, 4) == "HASH" && curLine.substr(5) != GetFileHash(fileInfo.inFile))
+            return false;
+        else if (!bHashValid && curLine.substr(0, 4) == "HASH")
+        {
+            bHashValid = true;
+            continue;
+        }
+
+        if (curLine.substr(0, 4) == "OPTS" && curLine.substr(5) != fileInfo.compileOptions)
+        {
+            if (curLine.substr(0, 4) != "OPTS" )
+                continue;
+
+            // Check for othe option order
+
+            auto SplitOptions = [](const std::string& options)
+            {
+                std::istringstream stream(options);
+                std::vector<std::string> result;
+                std::string option;
+
+                while (stream >> option)
+                    result.push_back(option);
+
+                std::sort(result.begin(), result.end());
+                return result;
+            };
+
+            if (SplitOptions(curLine.substr(5)) != SplitOptions(fileInfo.compileOptions))
+                return false;
+
+            bOptionsValid = true;
+            continue;
+        }
+        else if (curLine.substr(0, 4) == "OPTS")
+        {
+            bOptionsValid = true;
+            continue;
+        }
+        
     }
 
     if (!bFileValid || !bHashValid || ! bOptionsValid)
@@ -65,7 +112,13 @@ bool ProjectLuaCompilationOptimizer::IsFileUpToDate(const FileOptInfo& fileInfo)
 
     for (const auto& [depFile, depHash] : depHashes)
     {
-        if (depHash != GetFileHash(depFile))
+        if (!fs::exists(depFile))
+            return false;
+
+        if (depHash.second == GetFileModificationTime(depFile)) // Check time before hash to optimise performance
+            continue;
+
+        if (depHash.first != GetFileHash(depFile))
             return false;
     }
 
@@ -82,11 +135,12 @@ void ProjectLuaCompilationOptimizer::UpdateFile(const FileOptInfo& fileInfo)
         throw CompilationException("Failed to open : " + metaPath.string());
 
     metaFile << "FILE " << fileInfo.inFile.string() << '\n'; 
+    metaFile << "TIME " << GetFileModificationTime(fileInfo.inFile) << '\n'; 
     metaFile << "HASH " << GetFileHash(fileInfo.inFile) << '\n'; 
     metaFile << "OPTS " << fileInfo.compileOptions << '\n';
 
     for (const auto& depPath : fileInfo.dependencies)
-        metaFile << "DEPS " << depPath.string()  << " " << GetFileHash(depPath) << '\n'; 
+        metaFile << "DEPS " << depPath.string()  << " " << GetFileHash(depPath) << " " << GetFileModificationTime(depPath) << '\n'; 
 }
 
 std::string ProjectLuaCompilationOptimizer::GetFileHash(const std::filesystem::path& filePath) const

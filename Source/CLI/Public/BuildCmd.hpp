@@ -27,6 +27,15 @@ public:
     std::string getTarget() const;
     std::string getUnitType() const;
 
+    std::string GetTargetSystem() const;
+    std::string GetTargetCpuArchitecture() const;
+    std::string GetTargetCpu() const;
+    std::string GetTargetEnvironment() const;
+    std::string GetToolchain() const;
+
+    bool GetCompileUnitTests() const { return bCompileUnitTests || bCompileOnlyTests; }
+    bool GetCompileOnlyTests() const { return bCompileOnlyTests; }
+
     BuildCmd& onBuild(std::function<void(const BuildCmd&)> callback);
 private:
     std::vector<std::tuple<std::filesystem::path, std::string, std::string, std::string>> dependencies;
@@ -34,6 +43,16 @@ private:
     std::string relativeUnitName;
     std::string target;
     std::string unitType;
+
+    std::string osTarget;
+    std::string cpuArchitectureTarget;
+    std::string envTarget;
+    std::string cpuTarget;
+    std::string toolchain;
+
+    bool bCompileUnitTests{ false };
+    bool bCompileOnlyTests{ false };
+
     std::filesystem::path configFile;
     std::function<void(const BuildCmd&)> callback;
 };

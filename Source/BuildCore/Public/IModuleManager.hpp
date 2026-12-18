@@ -12,21 +12,27 @@ namespace OBT
     {
         std::string name;
 
+        std::string unitName;
+
         std::filesystem::path rootDir;
-        std::filesystem::path codeDir;
+        std::vector<std::filesystem::path> codeDirectories;
         
-        std::vector<std::string> publicIncludePaths;
-        std::vector<std::string> privateIncludePaths;
+        std::vector<std::filesystem::path> publicIncludePaths;
+        std::vector<std::filesystem::path> privateIncludePaths;
 
         std::vector<std::string> publicDependencies;
         std::vector<std::string> privateDependencies;
 
-        std::vector<std::filesystem::path> additionalLibrariePaths;
+        std::vector<std::string> fileToIgnore;
+
+        std::vector<std::filesystem::path> additionalLibrariesPaths;
         std::vector<std::string> librariesToLink;
         std::vector<std::string> sharedLibrariesToLink;
 
-        std::vector<std::string> unDefinitions;
-        std::unordered_map<std::string, std::string> definitions;
+        std::unordered_map<std::string, std::string> publicDefinitions;
+        std::unordered_map<std::string, std::string> privateDefinitions;
+        std::vector<std::string> publicUndefinitions;
+        std::vector<std::string> privateUndefinitions;
 
         bool bExportAll;
     };

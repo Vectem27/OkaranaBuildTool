@@ -15,6 +15,10 @@ namespace OBT
         void AddNode(const std::string& name);
         void AddDependency(const std::string& node, const std::string& dependency);
 
+        void RemoveNode(const std::string& name);
+
+        std::unordered_set<std::string> GetNodes() const { return nodes; }
+
         /**
          * @brief Schedule the nodes
          * 

@@ -1,9 +1,23 @@
 cmake_minimum_required(VERSION 3.20)
 
+
+set(MAJOR_VERSION 0)
+set(MINOR_VERSION 4)
+set(PATCH_VERSION 0)
+
+
 project(OkaranaBuildTool
-    VERSION 0.1.0
+    VERSION ${MAJOR_VERSION}.${MINOR_VERSION}.${PATCH_VERSION}
     LANGUAGES C CXX
 )
+
+add_compile_definitions(OBT_MAJOR_VERSION=${MAJOR_VERSION})
+add_compile_definitions(OBT_MINOR_VERSION=${MINOR_VERSION})
+add_compile_definitions(OBT_PATCH_VERSION=${PATCH_VERSION})
+
+if (ENABLE_COMMANDS_PRINT)
+    add_compile_definitions(ENABLE_COMMANDS_PRINT)
+endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -32,8 +46,13 @@ endif()
 
 set(RESSOURCES_DIR ${CMAKE_SOURCE_DIR}/Resources)
 if (EXISTS ${RESSOURCES_DIR})
-    file(COPY ${RESSOURCES_DIR}
-        DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+    if (MSVC)
+        file(COPY ${RESSOURCES_DIR}
+            DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Debug)
+    else()
+        file(COPY ${RESSOURCES_DIR}
+            DESTINATION ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+    endif()
 endif()
 
 set(LIBS_DIR ${CMAKE_SOURCE_DIR}/ThirdParty)

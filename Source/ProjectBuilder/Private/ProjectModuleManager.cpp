@@ -23,9 +23,10 @@ ProjectModuleManager::ProjectModuleManager(
     const IConfigReaderFactory& configReaderFactory,
     const IBuildConfigManager& buildConfigManager, 
     const IUnitManager& unitManager, 
-    const std::vector<fs::path>& scriptToReadBefore)
+    const std::vector<fs::path>& scriptToReadBefore,
+    bool bIncludeUnitTests)
     : mainUnit(mainUnit), configReaderFactory(configReaderFactory), 
-      buildConfigManager(buildConfigManager), unitManager(unitManager), scriptToReadBefore(scriptToReadBefore)
+      buildConfigManager(buildConfigManager), unitManager(unitManager), scriptToReadBefore(scriptToReadBefore), bIncludeUnitTests(bIncludeUnitTests)
 {
     AddUnitModules(mainUnit);
 }
@@ -53,15 +54,19 @@ std::unordered_set<std::string> ProjectModuleManager::GetModuleNames() const
 
 void ProjectModuleManager::AddUnitModules(const std::string& unit)
 {   
-    static std::unordered_set<std::string> alreadyAddedUnits;
     if (alreadyAddedUnits.contains(unit))
         return;
     alreadyAddedUnits.insert(unit);
 
     UnitRules unitRules = unitManager.GetUnitRules(unit);
 
+    const std::unordered_set<ModuleType> unitTestModuleTypes = { ModuleType::TEST, ModuleType::EXECUTABLE_TEST };
+
     for(const auto& [modName, modInfo] : unitRules.modules)
     {   
+        if (!bIncludeUnitTests && unitTestModuleTypes.contains(modInfo.moduleType))
+            continue;
+
         std::cout << "Adding module '" << modName << "' as '" << unit << "' dependency" << std::endl;
         if (modulesRules.contains(modName))
             throw BuildException("Multiple modules with the same name : " + modName);
@@ -80,27 +85,42 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
 
     const std::string MODULE_PUBLIC_INC_FIELD = "PublicIncludes";
     const std::string MODULE_PRIVATE_INC_FIELD = "PrivateIncludes";
+    const std::string MODULE_FILE_TO_IGNORE_FIELD = "FileToIgnore";
     const std::string MODULE_PUBLIC_DEP_FIELD = "PublicDependencies";
     const std::string MODULE_PRIVATE_DEP_FIELD = "PrivateDependencies";
-    const std::string MODULE_CODE_DIR_FIELD = "CodeDirectory";
+    const std::string MODULE_CODE_DIRS_FIELD = "CodeDirectories";
     const std::string MODULE_LIBRARIES_FIELD = "Libraries";
     const std::string MODULE_SHARED_LIBRARIES_FIELD = "SharedLibraries";
     const std::string MODULE_LIBRARIES_PATH_FIELD = "LibraryPaths";
-    const std::string MODULE_DEFINITIONS_FIELD = "Definitions";
-    const std::string MODULE_UNDEFINITIONS_FIELD = "Undefinitions";
+    const std::string MODULE_PUBLIC_DEFINITIONS_FIELD = "PublicDefinitions";
+    const std::string MODULE_PRIVATE_DEFINITIONS_FIELD = "PrivateDefinitions";
+    const std::string MODULE_PUBLIC_UNDEFINITIONS_FIELD = "PublicUndefinitions";
+    const std::string MODULE_PRIVATE_UNDEFINITIONS_FIELD = "PrivateUndefinitions";
 
     const std::string MODULE_EXPORT_ALL = "ExportAll";
 
     ModuleRules result;
     result.name = moduleName;
+    result.unitName = unitRules.name;
 
     auto configReader = std::unique_ptr<IConfigReader>(configReaderFactory.CreateConfigReader());
+
+
+    configReader->AddField("ScriptType", ConfigField("ModuleRead"));
+    configReader->AddField("UnitRoot", ConfigField(unitRules.unitRootPath.string()));
+    configReader->AddField("BuildOutputDirectory", ConfigField(unitRules.GetBuildDirectory().string()));
+
 
     for (const auto& script : scriptToReadBefore)
         configReader->Read(script);
 
     UnitConfig unitConfig = buildConfigManager.GetUnitConfig(unitRules.unitType);
-    const auto moduleDirectories = unitConfig.modulesConfig.GetRealModuleDirectories(moduleName);
+    auto moduleDirectories = unitConfig.modulesConfig.GetRealModuleDirectories(moduleName);
+    if (bIncludeUnitTests)
+    {
+        auto unitTestsModuleDirectories = unitConfig.modulesConfig.GetRealUnitTestsModuleDirectories(moduleName);
+        moduleDirectories.insert(moduleDirectories.end(), unitTestsModuleDirectories.begin(), unitTestsModuleDirectories.end());
+    }
     const fs::path moduleFileName = unitConfig.modulesConfig.GetRealModuleRulesFileName(moduleName);
 
     fs::path moduleRootPath;
@@ -141,13 +161,24 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
 
     // Execute and explore the script
 
+    configReader->AddField("ModuleRoot", ConfigField(moduleRootPath.string()));
+
     const std::string moduleRulesFieldName = unitConfig.modulesConfig.GetRealModuleRulesFieldName(moduleName);
     
     configReader->Read(moduleRulesFilePath);
 
     ConfigTable moduleField = configReader->GetField(moduleRulesFieldName).GetAsTable();
 
-    result.codeDir = moduleField.GetField(MODULE_CODE_DIR_FIELD).GetAsString();
+    moduleField.GetField(MODULE_CODE_DIRS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& codeDir){
+        result.codeDirectories.push_back(codeDir.GetAsString());
+    });
+    
+    if (moduleField.HasField(MODULE_FILE_TO_IGNORE_FIELD))
+    {
+        moduleField.GetField(MODULE_FILE_TO_IGNORE_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& file){
+            result.fileToIgnore.push_back(file.GetAsString());
+        });
+    }
 
     moduleField.GetField(MODULE_PUBLIC_INC_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& inc){
         result.publicIncludePaths.push_back(inc.GetAsString());
@@ -182,35 +213,58 @@ ModuleRules ProjectModuleManager::ReadModuleRules(const UnitRules& unitRules, co
     if (moduleField.HasField(MODULE_LIBRARIES_PATH_FIELD))
     {
         moduleField.GetField(MODULE_LIBRARIES_PATH_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& libPath){
-            result.additionalLibrariePaths.push_back(libPath.GetAsString());
+            result.additionalLibrariesPaths.push_back(libPath.GetAsString());
         });
     }
 
     if (moduleField.HasField(MODULE_EXPORT_ALL))
         result.bExportAll = moduleField.GetField(MODULE_EXPORT_ALL).GetAsBool();
 
-    if (moduleField.HasField(MODULE_DEFINITIONS_FIELD))
+    if (moduleField.HasField(MODULE_PUBLIC_DEFINITIONS_FIELD))
     {
-        moduleField.GetField(MODULE_DEFINITIONS_FIELD).GetAsTable().Each([&result, &moduleName](const std::string& name, ConfigField& def){
+        moduleField.GetField(MODULE_PUBLIC_DEFINITIONS_FIELD).GetAsTable().Each([&result, &moduleName](const std::string& name, ConfigField& def){
             if (def.GetType() == ConfigFieldType::STRING)
-                result.definitions[name] = def.GetAsString();
+                result.publicDefinitions[name] = def.GetAsString();
             else if (def.GetType() == ConfigFieldType::FLOAT)
-                result.definitions[name] = std::to_string(def.GetAsFloat());
+                result.publicDefinitions[name] = std::to_string(def.GetAsFloat());
             else if (def.GetType() == ConfigFieldType::INT)
-                result.definitions[name] = std::to_string(def.GetAsInt());
+                result.publicDefinitions[name] = std::to_string(def.GetAsInt());
             else if (def.GetType() == ConfigFieldType::BOOL)
-                result.definitions[name] = def.GetAsBool() ? "true" : "false";
+                result.publicDefinitions[name] = def.GetAsBool() ? "true" : "false";
             else
                 throw BuildException("Invalid definition type for module : " + moduleName);
 
         });
 
     }
-
-    if (moduleField.HasField(MODULE_UNDEFINITIONS_FIELD))
+    
+    if (moduleField.HasField(MODULE_PRIVATE_DEFINITIONS_FIELD))
     {
-        moduleField.GetField(MODULE_UNDEFINITIONS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& undef){
-            result.unDefinitions.push_back(undef.GetAsString());
+        moduleField.GetField(MODULE_PRIVATE_DEFINITIONS_FIELD).GetAsTable().Each([&result, &moduleName](const std::string& name, ConfigField& def){
+            if (def.GetType() == ConfigFieldType::STRING)
+                result.privateDefinitions[name] = def.GetAsString();
+            else if (def.GetType() == ConfigFieldType::FLOAT)
+                result.privateDefinitions[name] = std::to_string(def.GetAsFloat());
+            else if (def.GetType() == ConfigFieldType::INT)
+                result.privateDefinitions[name] = std::to_string(def.GetAsInt());
+            else if (def.GetType() == ConfigFieldType::BOOL)
+                result.privateDefinitions[name] = def.GetAsBool() ? "true" : "false";
+            else
+                throw BuildException("Invalid private definition type for module : " + moduleName);
+        });
+    }
+
+    if (moduleField.HasField(MODULE_PUBLIC_UNDEFINITIONS_FIELD))
+    {
+        moduleField.GetField(MODULE_PUBLIC_UNDEFINITIONS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& undef){
+            result.publicUndefinitions.push_back(undef.GetAsString());
+        });
+    }
+
+    if (moduleField.HasField(MODULE_PRIVATE_UNDEFINITIONS_FIELD))
+    {
+        moduleField.GetField(MODULE_PRIVATE_UNDEFINITIONS_FIELD).GetAsTable().Each([&result](const std::string&, ConfigField& undef){
+            result.privateUndefinitions.push_back(undef.GetAsString());
         });
     }
 

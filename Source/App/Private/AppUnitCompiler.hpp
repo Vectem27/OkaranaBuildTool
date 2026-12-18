@@ -1,5 +1,9 @@
 #pragma once
 
+#include "CompilationTypes.hpp"
+#include "IBuildConfigManager.hpp"
+#include "ProjectModuleDependencyHelper.hpp"
+
 #include <string>
 #include <filesystem>
 #include <unordered_set>
@@ -14,6 +18,7 @@ namespace OBT
     class ProjectDependencyScheduler;
     class CompileCommandManager;
     class TargetInfo;
+    class ProjectModuleDependencyHelper;
 }
 
 class AppUnitCompiler
@@ -23,26 +28,22 @@ public:
         const OBT::IBuildConfigManager& configManager,
         const OBT::IModuleCompiler& modCompiler, const OBT::IModuleManager& modManager,
         const OBT::IUnitManager& unitManager,
-        const OBT::IUnitLinker& linker);
+        const OBT::IUnitLinker& linker,
+        OBT::ProjectModuleDependencyHelper& moduleDependencyHelper);
 
     void CompileUnit(const std::string& unitName);
-
-    // std::filesystem::path GetUnitBuildOutput(
-    //     const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, 
-    //     const std::string& unitName, const std::string& targetName, const std::string& osTarget);
+    void CompileUnitTest(const std::string& unitName, const std::string& testModuleName);
 
 protected:
-
-    void AddModuleInclude(std::unordered_set<std::string>& addedModules, std::unordered_set<std::filesystem::path>& includes, const OBT::IModuleManager& moduleManager, const std::string& modName, bool bRecursive, bool addPrivate = false);
-    void AddUnitLinkDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, const OBT::IBuildConfigManager& configManager, const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIgnoreFirst = false);
-    void AddUnitModuleDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, 
-        std::vector<std::filesystem::path>& additionalLibraryDirs, std::vector<std::string>& additionalSharedLibs, 
-        const OBT::IBuildConfigManager& configManager, const OBT::IModuleManager& modManager, 
-        const OBT::IUnitManager& unitManager, const std::string& unitName, bool bIsFirst = false, bool bSharedUnit = false);
-    void CompileModule(
-        const OBT::IModuleCompiler& moduleCompiler,
-        const OBT::IModuleManager& moduleManager, OBT::TargetInfo target,
+    void AddUnitStaticLibDeps(std::unordered_set<std::string>& addedUnits, OBT::ProjectDependencyScheduler& scheduler, 
+        std::vector<std::filesystem::path>& additionalLibraryDirs, 
+        const std::string& unitName, bool bIsFirst = false, bool bSharedUnit = false);
+    void CompileModule(OBT::TargetInfo target,
         const std::filesystem::path& buildOutputDir, const std::string& modName, bool bCompileForSharedUnit);
+
+    OBT::UnitLinkInfo CreateLinkInfo(const std::string& unitName, OBT::LinkType linkType, 
+        std::filesystem::path buildOutput,
+        OBT::ProjectModuleDependencyHelper::ModuleRecursiveInformations modInfos, bool bRemoveUnusedModules = false);
 
 private:
     const OBT::IBuildConfigManager& configManager;
@@ -50,5 +51,9 @@ private:
     const OBT::IModuleManager& modManager;
     const OBT::IUnitLinker& linker;
     const OBT::IUnitManager& unitManager;
+
+    OBT::ProjectModuleDependencyHelper& moduleDependencyHelper;
+
+    const std::filesystem::path MOD_REL_OUT_PATH = "ModuleLibs";
 };
 

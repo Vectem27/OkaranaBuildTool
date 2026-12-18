@@ -58,6 +58,9 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
     const std::string MODULE_RULES_FILE_NAME_FIELD = "ModuleRulesFileName";
     const std::string MODULE_RULES_FIELD_NAME_FIELD = "ModuleRulesFieldName";
 
+    const std::string UNIT_TEST_MODULE_DIRECTORY_FIELD = "UnitTestModuleDirectories";
+
+
     const std::string TARGETS_DIRECTORY_FIELD = "TargetsDirectory";
     const std::string TARGET_RULES_FILE_NAME_FIELD = "TargetRulesFileName";
     const std::string TARGET_RULES_FIELD_NAME_FIELD = "TargetRulesFieldName";
@@ -81,6 +84,15 @@ UnitConfig ProjectBuildConfigManager::ParseUnitTypeConfig(const std::string& uni
     });
     config.modulesConfig.moduleRulesFileName = unitTypeField.GetField(MODULE_RULES_FILE_NAME_FIELD).GetAsString();
     config.modulesConfig.moduleRulesFieldName = unitTypeField.GetField(MODULE_RULES_FIELD_NAME_FIELD).GetAsString();
+
+    if (unitTypeField.HasField(UNIT_TEST_MODULE_DIRECTORY_FIELD))
+    {
+        unitTypeField.GetField(UNIT_TEST_MODULE_DIRECTORY_FIELD).GetAsTable().Each([&, this](const std::string fieldName, const ConfigField& field){
+            if (!config.modulesConfig.unitTestModuleDirs.has_value())
+                config.modulesConfig.unitTestModuleDirs.emplace();
+            config.modulesConfig.unitTestModuleDirs.value().push_back(field.GetAsString());
+        });
+    }
 
     if (unitTypeField.HasField(BUILD_TYPE_FIELD))
     {

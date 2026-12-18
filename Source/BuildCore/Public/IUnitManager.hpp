@@ -3,6 +3,7 @@
 #include <string>
 #include <unordered_map>
 #include <filesystem>
+#include <vector>
 
 namespace OBT
 {
@@ -14,9 +15,18 @@ namespace OBT
         bool bCompile;
     };
 
+    enum class ModuleType
+    {
+        REGULAR,
+        TEST,
+        EXECUTABLE_TEST
+    };
+
     struct UnitModuleData
     {
         std::string moduleName;
+
+        ModuleType moduleType;
     };
 
     struct TargetInfo
@@ -26,6 +36,9 @@ namespace OBT
         std::string cpuArchitecture;
         std::string system; 
         std::string environment;
+        std::string cpu;
+
+        std::string toolchain;
 
         std::unordered_map<std::string, std::string> targetProperties;
     };
@@ -36,6 +49,11 @@ namespace OBT
         std::string unitType;
         std::filesystem::path unitRootPath;
         std::filesystem::path unitRulesFilePath;
+
+        
+        std::vector<std::string> undefinitions;
+        std::unordered_map<std::string, std::string> definitions;
+
         std::unordered_map<std::string, UnitModuleData> modules;
         std::unordered_map<std::string, SubUnitsData> dependencyUnits;
 
@@ -45,6 +63,17 @@ namespace OBT
         {
             return unitRootPath / "Build" / target.targetName / target.system / (target.cpuArchitecture + (!target.environment.empty() ? "-" + target.environment : ""));
         }
+
+        std::filesystem::path GetTestBuildDirectory() const
+        {
+            return GetBuildDirectory() / "UnitTests";
+        }
+
+        std::filesystem::path GetBuildMetaFile() const
+        {
+            return GetBuildDirectory() / "build.meta";
+        }
+
         std::string parentUnitName; // Optional, used for sub-units to reference their parent unit 
     };
 

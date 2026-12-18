@@ -1,10 +1,8 @@
-add_library(CompilerCore STATIC
-    "Public/CompilationTypes.hpp"
+add_library(CompilerCore INTERFACE
 )
 
 target_include_directories(CompilerCore
-    PUBLIC Public
-    PRIVATE Private
+    INTERFACE Public
 )
 
-target_link_libraries(CompilerCore PUBLIC Core BuildCore ConfigCore)
+target_link_libraries(CompilerCore INTERFACE Core BuildCore ConfigCore)

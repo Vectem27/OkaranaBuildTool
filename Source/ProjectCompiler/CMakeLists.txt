@@ -4,6 +4,7 @@ add_library(ProjectCompiler STATIC
     "Private/ProjectLuaUnitLinker.cpp"
     "Private/ProjectLuaCompilationOptimizer.cpp"
     "Private/CompileCommandManager.cpp"
+    "Private/LuaToolchainSelector.cpp"
 )
 
 

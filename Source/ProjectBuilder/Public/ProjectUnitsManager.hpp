@@ -23,6 +23,9 @@ namespace OBT
         std::string systemTarget;
         std::string cpuArchitectureTarget;
         std::string environmentTarget;
+        std::string cpuTarget;
+
+        std::string toolchain;
 
         std::string parentUnitName; // Optional, used for sub-units to reference their parent unit
     };
@@ -65,8 +68,17 @@ namespace OBT
         * @param unitInfo 
         * @return UnitRules 
         */
-        virtual UnitRules ProcessUnit(const ManagerUnitInfo& unitInfo);
+        virtual UnitRules ProcessUnit(const ManagerUnitInfo& unitInfo, bool bIsMainUnit = false);
         TargetConfig GetUnitConfigTarget(const std::string& unitName) const;
+
+        /**
+         * @brief Check if the toolchain of the specified unit is compatible with the current build configuration.
+         * 
+         * @param unit 
+         * @return true If the toolchain is compatible with the current build configuration and previous compilation
+         * @return false If the toolchain is not compatible with the current build configuration and previous compilation
+         */
+        bool CheckToolchainCompatibitity(const std::string& unit) const;
     private:
         std::filesystem::path configFilePath;
         const IBuildConfigManager& buildConfigManager;

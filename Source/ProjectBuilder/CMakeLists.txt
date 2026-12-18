@@ -3,6 +3,7 @@ add_library(ProjectBuilder STATIC
     Private/ProjectUnitsManager.cpp
     Private/ProjectModuleManager.cpp
     Private/ProjectDependencyScheduler.cpp
+    Private/ProjectModuleDependencyHelper.cpp
 )
 
 target_include_directories(ProjectBuilder

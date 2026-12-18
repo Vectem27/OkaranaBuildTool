@@ -11,7 +11,7 @@ namespace OBT
     struct FileCompilationInfo
     {
         std::filesystem::path inputFilePath;
-        std::filesystem::path outputFilePath;
+        std::filesystem::path outputFileName;
         std::string language;
     };
 
@@ -20,12 +20,15 @@ namespace OBT
         std::string operatingSystem;
         std::string cpuArchitecture;
         std::string cpu;
+        std::string env;
     }
 ;
     struct ModuleCompilationInfo
     {
         std::string moduleName;
         std::filesystem::path outputDir;
+        std::filesystem::path libOutputDir;
+        std::filesystem::path objectOutputDir;
 
         CompilationTargetInfo target;
 
@@ -45,6 +48,9 @@ namespace OBT
 
         std::vector<std::pair<std::string, std::string>> additionalInformation; // Key-value
 
+        std::string moduleLangType;
+        std::string toolchainOverride;
+
         bool addDebugInfo;
         bool bCompileForSharedUnit;
     };
@@ -58,10 +64,12 @@ namespace OBT
     struct LibInfo
     {
         bool bExportAll;
+        std::filesystem::path directory;
     };
     struct UnitLinkInfo
     {
         std::string unitName;
+        std::string outputName;
         std::filesystem::path outputDir;
 
         CompilationTargetInfo target;
@@ -72,6 +80,7 @@ namespace OBT
         std::vector<std::string> sharedLibs;
 
         std::vector<std::filesystem::path> runPaths;
+        std::string toolchainOverride;
 
         bool addDebugInfo;
         LinkType linkType; 

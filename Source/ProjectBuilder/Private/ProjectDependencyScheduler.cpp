@@ -1,5 +1,6 @@
 #include "ProjectDependencyScheduler.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <unordered_map>
@@ -10,6 +11,20 @@ using namespace OBT;
 void ProjectDependencyScheduler::AddNode(const std::string& name)
 {
     nodes.insert(name);
+}
+
+void ProjectDependencyScheduler::RemoveNode(const std::string& name)
+{
+    nodes.erase(name);
+
+    // Remove node dependencies
+    nodeDependencies.erase(
+        std::remove_if(nodeDependencies.begin(), nodeDependencies.end(),
+            [&](const std::pair<std::string, std::string>& dep)
+            {
+                return dep.first == name;
+            }),
+        nodeDependencies.end());
 }
 
 void ProjectDependencyScheduler::AddDependency(const std::string& node, const std::string& dependency)

@@ -27,7 +27,8 @@ namespace OBT
 
         virtual void Read(std::filesystem::path filePath) override;
         virtual ConfigField& GetField(const std::string& fieldName) override;
-
+        virtual void AddField(const std::string& fieldName, const ConfigField& field) override;
+        
     protected:
         ConfigField& SetField(const std::string& fieldName, const ConfigField& field);
 
@@ -137,23 +138,23 @@ namespace OBT
         {
         case ConfigFieldType::BOOL:
             luaObject[fieldName] = static_cast<bool>(field);
-            break;
+            return;
         case ConfigFieldType::INT:
             luaObject[fieldName] = static_cast<int>(field);
-            break;
+            return;
         case ConfigFieldType::FLOAT:
             luaObject[fieldName] = static_cast<double>(field);
-            break;
+            return;
         case ConfigFieldType::STRING:
             luaObject[fieldName] = static_cast<std::string>(field);
-            break;
+            return;
         case ConfigFieldType::TABLE:
-            sol::table table = luaObject.create_table();
+            sol::table table = lua->create_table();
             static_cast<ConfigTable>(field).Each([this, &table](const std::string & fieldName, const ConfigField & field) {
                 InjectField(table, fieldName, field);
             });
             luaObject[fieldName] = table; 
-            break;
+            return;
         }
 
         throw ConfigError("Unsupported field type for field: " + fieldName);
