@@ -193,6 +193,32 @@ BuildType = "Static"
 
 Placeholders such as `{UnitName}`, `{ModuleName}` and `{TargetName}` are replaced by the build system.
 
+### Sub-unit configuration
+
+An entry in `SubUnits` has the following fields:
+
+```lua
+SubUnits = {
+    Plugins = {
+        SubUnitDirectory = "Plugins",
+        UnitType = "Plugin",
+        FieldName = "Plugins"
+    }
+}
+```
+
+- `SubUnitDirectory`: directory relative to the unit root where sub-units are searched.
+- `UnitType`: unit type declared in `Units`.
+- `FieldName`: field name in the unit rules table containing sub-unit entries.
+
+Sub-unit entries use a boolean `Compile` field:
+
+```lua
+Plugins = {
+    PlugTest = {Compile = true}
+}
+```
+
 ## Units
 
 A unit is an independently buildable component: an executable, a shared or static library, a plugin or an engine.
@@ -218,6 +244,19 @@ GameRules = {
 - Sub-units are declared according to the `SubUnits` entries in the build configuration.
 
 Unit rules execute in Lua, so a project may use environment values and helper functions to construct these tables dynamically.
+
+### Unit rule fields
+
+| Field | Lua type | Accepted or expected values |
+| --- | --- | --- |
+| `Modules` | table | Module names as keys. Usually use an empty table: `ModuleName = {}`. |
+| `UnitTestModules` | table | Test-module names as keys. `ContainTests` is an optional boolean. |
+| `ContainTests` | boolean | `true` to compile the module as a standalone test executable; `false` or omitted otherwise. |
+| `Plugins` or another sub-unit field | table | Sub-unit names as keys. Each entry accepts `Compile = true` or `Compile = false`. |
+| `Definitions` | table | Map of definition names to string, integer, float or boolean values. |
+| `Undefinitions` | array | Array of macro names represented as strings. |
+
+Sub-unit field names are not fixed: they are selected by `SubUnits.<name>.FieldName` in the build configuration.
 
 ### Unit definitions
 
@@ -278,6 +317,23 @@ The supported module fields are:
 - `SharedLibraries`: shared libraries associated with the module.
 - `FileToIgnore`: relative path patterns excluded from compilation.
 - `ExportAll`: controls whole-library export behavior. If omitted, the default is false.
+
+### Module rule value types
+
+| Field | Lua type | Values |
+| --- | --- | --- |
+| `CodeDirectories` | array of strings | Paths relative to the module root. |
+| `PublicIncludes`, `PrivateIncludes` | array of strings | Include paths relative to the module root. |
+| `PublicDependencies`, `PrivateDependencies` | array of strings | Module names. |
+| `Libraries` | array of strings | Library names or names without the platform-specific prefix and suffix as expected by the linker scripts. |
+| `LibraryPaths` | array of strings | Library directory paths, currently relative to the project root. |
+| `SharedLibraries` | array of strings | Shared-library names; support is experimental. |
+| `PublicDefinitions`, `PrivateDefinitions` | table | Definition name keys with string, integer, float or boolean values. |
+| `PublicUndefinitions`, `PrivateUndefinitions` | array of strings | Macro names to remove. |
+| `FileToIgnore` | array of strings | Relative glob patterns. |
+| `ExportAll` | boolean | `true` for whole-archive export, `false` otherwise. |
+
+Definition booleans are converted to `"true"` or `"false"`. Lua floats and integers are converted to strings.
 
 ### Include visibility
 
@@ -349,6 +405,71 @@ The target rules file is located through `TargetsDirectory`, `TargetRulesFileNam
 
 Target properties are inherited by sub-units. Target definitions and undefinitions are shared with sub-units.
 
+### Target field values
+
+| Field | Lua type | Accepted values |
+| --- | --- | --- |
+| `CppStandard` | string | `CPP98`, `CPP03`, `CPP11`, `CPP14`, `CPP17`, `CPP20`, `CPP23`, `CPP26`. Unknown values default to `CPP17`. |
+| `CStandard` | string | `C89`, `ANSI`, `C90`, `C95`, `C99`, `C11`, `C17`, `C23`. Unknown values default to `C17`. |
+| `OptimisationLevel` | string | `MinSize`, `Aggressive`, `Standard`, `Fast`. Other values use no optimisation (`-O0`). |
+| `FloatingPointModel` | string | `Fast` or `Strict`. Any other value does not enable a special floating-point mode. |
+| `AddDebugInfo` | boolean | `true` to pass debug information to compilation and linking; `false` otherwise. |
+| `Definitions` | table | Definition name keys with string, integer, float or boolean values. |
+| `Undefinitions` | array | Macro names represented as strings. |
+| `AdditionalInformation` | table | Arbitrary key/value properties. The Windows linker currently recognizes `Subsystem`; values include `CONSOLE` and `WINDOWS`. |
+
+Any unrecognized target property is forwarded as additional compilation/linker information. Only `CppStandard`, `CStandard`, `OptimisationLevel`, `FloatingPointModel` and `AddDebugInfo` are handled specially by the current compiler.
+
+### Target system, architecture and environment values
+
+The command-line options and the target Lua fields accept these values:
+
+**Systems**
+
+| Lua value | Target triple OS |
+| --- | --- |
+| `Linux` | Linux |
+| `Windows` | Windows |
+| `macOS` | Darwin |
+| `FreeBSD` | FreeBSD |
+| `NetBSD` | NetBSD |
+| `OpenBSD` | OpenBSD |
+| `Android` | Linux-based Android target |
+| `iOS` | iOS |
+| `WASI` | WebAssembly System Interface |
+| `None` | No operating-system suffix |
+
+**CPU architectures**
+
+| Lua value | Architecture |
+| --- | --- |
+| `X86` | i386 |
+| `X86_64` | x86-64 |
+| `ARM` | ARM |
+| `ARM64` | ARM64/AArch64 |
+| `RISC_V32` | RISC-V 32-bit |
+| `RISC_V64` | RISC-V 64-bit |
+| `WASM32` | WebAssembly 32-bit |
+| `WASM64` | WebAssembly 64-bit |
+| `LOONGARCH64` | LoongArch 64-bit |
+
+**Environments**
+
+| Lua value | Target environment |
+| --- | --- |
+| `GNU` | GNU |
+| `MUSL` | musl |
+| `MSVC` | MSVC |
+| `GNU_EABI` | GNU EABI |
+| `GNU_EABIHF` | GNU EABI hard-float |
+| `EABI` | EABI |
+| `Android` | Android |
+| `MacABI` | macOS ABI |
+
+Windows accepts `MSVC` or `GNU`. Linux accepts `GNU`, `MUSL`, `GNU_EABI` or `GNU_EABIHF`.
+
+The `Cpu` value is free-form and is passed to the compiler as `-mcpu=<value>`. It has no fixed list.
+
 ## Lua helpers
 
 Lua configuration scripts receive generated fields and may call the Lua standard libraries enabled by OBT.
@@ -364,6 +485,8 @@ Examples of project-specific fields include:
 - `UnitRoot`
 - `ModuleRoot`
 - `BuildOutputDirectory`
+
+> **Current `Cpu` inconsistency:** `--cpu` is used by the unit and toolchain target, but the Lua `Cpu` injected field is currently set from the architecture value in `App.cpp`. Lua rules should not rely on `Cpu` until this mapping is corrected.
 
 OBT also provides these helper functions:
 
