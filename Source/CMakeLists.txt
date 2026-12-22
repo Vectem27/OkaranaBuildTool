@@ -11,6 +11,8 @@ add_subdirectory(ProjectCompiler)
 
 # App
 add_subdirectory(App)
+add_subdirectory(BuildApp)
+
 
 # Executables
 add_subdirectory(CLI)
