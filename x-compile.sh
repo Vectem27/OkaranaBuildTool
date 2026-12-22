@@ -103,5 +103,6 @@ fi
 
 echo "Compiling project: $build_type..."
 cmake -S . -B "$build_dir" "-DCMAKE_BUILD_TYPE=$build_type" \
+    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON" \
     "-DENABLE_COMMANDS_PRINT=$commands_print" "${cmake_args[@]}" || exit 1
 cmake --build "$build_dir" --config "$build_type" || exit 1
