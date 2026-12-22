@@ -17,6 +17,9 @@ void OnBuildCheck(const BuildCmd&, AppBuildData&);
 int main(int argc, char** argv)
 {
     CLI::App app{"App description"};
+
+    app.set_version_flag("-v,--version", std::string("OBT version: ") + std::to_string(OBT_MAJOR_VERSION) + "." + std::to_string(OBT_MINOR_VERSION) + "." + std::to_string(OBT_PATCH_VERSION));
+
     BuildCmd buildCmd(&app);
 
     AppBuildData buildData;
