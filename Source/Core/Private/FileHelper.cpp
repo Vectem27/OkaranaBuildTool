@@ -7,6 +7,9 @@
 
 #if defined(_WIN32)
     #include <windows.h>
+#elif defined(__APPLE__)
+    #include <mach-o/dyld.h>
+    #include <vector>
 #elif defined(__linux__)
     #include <unistd.h>
     #include <limits.h>
@@ -20,6 +23,14 @@ fs::path OBT::GetExecutableRootPath()
     char buffer[MAX_PATH];
     GetModuleFileNameA(nullptr, buffer, MAX_PATH);
     return fs::path(buffer).parent_path();
+
+#elif defined(__APPLE__)
+    uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    std::vector<char> buffer(size);
+    if (_NSGetExecutablePath(buffer.data(), &size) != 0)
+        throw CoreException("Unable to get executable path");
+    return fs::canonical(buffer.data()).parent_path();
 
 #elif defined(__linux__)
     char buffer[PATH_MAX];

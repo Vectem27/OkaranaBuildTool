@@ -9,3 +9,17 @@ target_include_directories(OkaranaBuildTool
 )
 
 target_link_libraries(OkaranaBuildTool PRIVATE Core App ConfigCore LuaConfig)
+
+if(OBT_LINUX_MUSL)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        message(FATAL_ERROR "OBT_LINUX_MUSL requires a Linux target")
+    endif()
+    target_compile_definitions(OkaranaBuildTool PRIVATE OBT_LINUX_MUSL)
+endif()
+
+add_custom_command(TARGET OkaranaBuildTool POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/Resources"
+        "$<TARGET_FILE_DIR:OkaranaBuildTool>/Resources"
+    VERBATIM
+)

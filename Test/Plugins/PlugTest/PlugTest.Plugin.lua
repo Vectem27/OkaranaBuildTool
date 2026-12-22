@@ -1,5 +1,0 @@
-PlugTestUnitRules = {
-    Modules = {
-        TestPlugModule = {}
-    }
-}

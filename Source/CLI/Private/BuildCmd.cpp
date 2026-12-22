@@ -133,10 +133,16 @@ std::string BuildCmd::GetTargetEnvironment() const
     if (!envTarget.empty())
         return envTarget;
 
-#if defined(_WIN32)
+#if defined(_WIN32) && defined(__MINGW32__)
+    return "GNU";
+#elif defined(_WIN32)
     return "MSVC";
 #elif defined(__linux__)
+    #if defined(OBT_LINUX_MUSL)
+    return "MUSL";
+    #else
     return "GNU";
+    #endif
 #elif defined(__APPLE__)
     return "Apple";
 #else

@@ -16,7 +16,12 @@ From the repository root:
 m-compile.bat
 ```
 
-Use `m-compile-release.bat` for a Release build. Pass `-c` to remove the `build` directory:
+Choose a build type (Debug by default), command display (disabled by default),
+target architecture and environment (both native by default). Explicit Windows
+targets support x86-64 and ARM64 with MSVC or GNU. MSVC requires Visual Studio
+2019, 2022 or 2026 with the corresponding C++ tools. GNU requires Ninja and
+the `x86_64-w64-mingw32-gcc`/`g++` or `aarch64-w64-mingw32-gcc`/`g++` pair
+in `PATH`. Pass `-c` to remove the `Build` directory:
 
 ```bat
 m-compile.bat -c
@@ -30,13 +35,26 @@ From the repository root:
 ./x-compile.sh
 ```
 
-Use `./x-compile-release.sh` for a Release build. Pass `-c` to remove the `build` directory:
+The same script works on Linux and macOS. Choose a build type (Debug by default),
+command display (disabled by default), target architecture and environment
+(both native by default). Explicit Linux targets support x86-64 and ARM64
+with GNU or musl. The matching GCC and G++ cross-compilers and their target
+libraries must be installed and available in `PATH`: for example,
+`aarch64-linux-musl-gcc` and `aarch64-linux-musl-g++` for ARM64/musl. On macOS,
+explicit targets support x86-64 and ARM64 using the Apple toolchain.
+Pass `-c` to remove the `Build` directory:
 
 ```bash
 ./x-compile.sh -c
 ```
 
-CMake outputs the executable in `bin/`.
+CMake builds Lua from the bundled sources using the selected configuration.
+Native builds place the executable and its resources in `Bin/<configuration>/`
+(for example, `Bin/Debug/` or `Bin/Release/`). Explicit targets use
+`Bin/<target>/<configuration>/`, such as `Bin/aarch64-linux-musl/Release/`.
+Their CMake build trees are kept separately under `Build/targets/`.
+When configuring a single-configuration generator directly with CMake, set
+`CMAKE_BUILD_TYPE` to select the configuration directory.
 
 ## Running a build
 
@@ -56,7 +74,7 @@ The four positional arguments are:
 Example using the test project:
 
 ```bash
-./bin/OkaranaBuildTool build Test TestUnitRules Project TestTarget -c Test/BuildConfig.lua
+./Bin/Debug/OkaranaBuildTool build Test TestUnitRules Project TestTarget -c Test/BuildConfig.lua
 ```
 
 `x-test.sh` contains the same command.
@@ -74,7 +92,7 @@ Example using the test project:
 | `--build-tests` | Build the regular unit first, then build executable unit-test modules. |
 | `--only-tests` | Build only executable unit-test modules. |
 
-The target system, architecture and environment default to the host platform when their options are omitted. On macOS, the implementation currently reports the system as `Mac` and the environment as `Apple`.
+The target system, architecture and environment default to the host platform when their options are omitted. A Linux musl build selected by the script defaults to `MUSL`, and a MinGW build defaults to `GNU`. On macOS, the implementation currently reports the system as `Mac` and the environment as `Apple`.
 
 These values are configuration names passed into toolchain selection and Lua rules; OBT does not maintain a strict enum of allowed values.
 

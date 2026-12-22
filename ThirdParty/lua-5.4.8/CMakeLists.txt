@@ -1,8 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
 project(lua LANGUAGES C)
 
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
+    set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib)
+endif()
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
@@ -24,10 +26,6 @@ set(LUA_ALL ${LUA_CORE} ${LUA_LIBS})
 add_library(lua STATIC ${LUA_ALL})
 
 target_compile_definitions(lua PRIVATE LUA_COMPAT_ALL)
-
-if(WIN32)
-    target_compile_definitions(lua PRIVATE LUA_BUILD_AS_DLL)
-endif()
 
 set_target_properties(lua PROPERTIES
     C_STANDARD 99
