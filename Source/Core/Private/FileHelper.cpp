@@ -76,3 +76,27 @@ fs::path OBT::FindRelativePath(const std::filesystem::path& root, const std::fil
 
     return {};
 }
+
+std::string OBT::FileTimeToString(std::filesystem::file_time_type time)
+{
+    using namespace std::chrono;
+
+    auto systemTime = time_point_cast<nanoseconds>(
+        time - std::filesystem::file_time_type::clock::now()
+        + system_clock::now()
+    );
+
+    return std::to_string(systemTime.time_since_epoch().count());
+}
+
+std::filesystem::file_time_type OBT::StringToFileTime(const std::string& value)
+{
+    using namespace std::chrono;
+
+    auto timestamp = nanoseconds(std::stoll(value));
+
+    auto systemTime = system_clock::time_point(timestamp);
+
+    return std::filesystem::file_time_type::clock::now()
+        + (systemTime - system_clock::now());
+}
