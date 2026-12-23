@@ -1,4 +1,7 @@
-add_library(BuildCore STATIC Private/IBuildConfigManager.cpp)
+add_library(BuildCore STATIC 
+    Private/IBuildConfigManager.cpp
+    Private/ModuleDependencyHelper.cpp
+)
 
 target_include_directories(BuildCore
     PUBLIC Public
