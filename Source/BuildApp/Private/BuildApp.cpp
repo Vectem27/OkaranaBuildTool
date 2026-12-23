@@ -7,6 +7,7 @@
 #include "ProjectUnitsManager.hpp"
 #include <memory>
 #include <string>
+#include <print>
 
 namespace fs = std::filesystem;
 
@@ -26,14 +27,14 @@ BuildApp::BuildApp(const BuildRequestData& buildRequest)
     if (!targetConfig.has_value())
         throw std::runtime_error("Target config doesn't exist for : " + buildRequest.mainUnitData.unitType);
 
-   mainTargetFile = targetConfig.value().GetRealTargetRulesFilePath(buildRequest.mainUnitData.target);
+   mainTargetFile = targetConfig.value().GetRealTargetRulesFilePath(buildRequest.mainUnitData.targetName);
 
    // Unit manager initialization
    OBT::ManagerUnitInfo mainUnitInfo{
         .unitName = buildRequest.mainUnitData.unitName,
         .unitType = buildRequest.mainUnitData.unitType,
         .targetFilePath = buildRequest.mainUnitData.rootPath / mainTargetFile,
-        .targetName = buildRequest.mainUnitData.target,
+        .targetName = buildRequest.mainUnitData.targetName,
         .unitRootPath = buildRequest.mainUnitData.rootPath,
         .systemTarget = buildRequest.targetEnvironment.system, // TODO: Define target triple dynamically + by the command
         .cpuArchitectureTarget = buildRequest.targetEnvironment.cpuArchitecture,
@@ -52,13 +53,13 @@ BuildApp::BuildApp(const BuildRequestData& buildRequest)
     for(const auto& depData : buildRequest.dependencyData)
     {
         OBT::TargetConfig targetConfig = buildConfigManager->GetUnitConfig(depData.unitType).targetConfig.value();
-        fs::path targetFile = targetConfig.GetRealTargetRulesFilePath(depData.target);
+        fs::path targetFile = targetConfig.GetRealTargetRulesFilePath(depData.targetName);
 
         OBT::ManagerUnitInfo depUnitInfo{
             .unitName = depData.unitName,
             .unitType = depData.unitType,
             .targetFilePath = targetFile,
-            .targetName = depData.target,
+            .targetName = depData.targetName,
             .unitRootPath = depData.rootPath,
             .systemTarget = buildRequest.targetEnvironment.system,
             .cpuArchitectureTarget = buildRequest.targetEnvironment.cpuArchitecture,
@@ -75,7 +76,7 @@ BuildApp::BuildApp(const BuildRequestData& buildRequest)
 
 BuildApp::~BuildApp() = default;
 
-void BuildApp::BuildUnit(std::string_view unitName, const BuildOptions& options)
+void BuildApp::BuildUnit(std::string_view unitName, const AppBuildOptions& options, bool bBuildSubUnits)
 {
     // Configuration for building the unit
 
@@ -97,7 +98,12 @@ void BuildApp::BuildUnit(std::string_view unitName, const BuildOptions& options)
     for (const auto& depData : buildRequest.dependencyData)
         moduleManager.AddUnitModules(depData.unitName);
 
+    // TODO: Build the sub-units recursively if bBuildSubUnits is true
+
     // Building the unit
+    std::println("Building unit: {}", unitName);
+
+    std::println("Build not implemented yet");
 }
 
 std::shared_ptr<OBT::LuaConfigReaderFactory> BuildApp::GenerateConfigReaderFactory()

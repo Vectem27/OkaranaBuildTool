@@ -5,14 +5,18 @@
 #include "CoreException.hpp"
 #include "FileHelper.hpp"
 #include "BuildCmd.hpp"
+#include "BuildCmd2.hpp"
 
 #include "App.hpp"
+#include "BuildApp.hpp"
+#include "HostEnvironnment.hpp"
 
 
 #define fs std::filesystem
 
 
 void OnBuildCheck(const BuildCmd&, AppBuildData&);
+void Build2(const BuildCmd2&);
 
 int main(int argc, char** argv)
 {
@@ -21,6 +25,7 @@ int main(int argc, char** argv)
     app.set_version_flag("-v,--version", std::string("OBT version: ") + std::to_string(OBT_MAJOR_VERSION) + "." + std::to_string(OBT_MINOR_VERSION) + "." + std::to_string(OBT_PATCH_VERSION));
 
     BuildCmd buildCmd(&app);
+    BuildCmd2 buildCmd2(&app);
 
     AppBuildData buildData;
 
@@ -37,6 +42,10 @@ int main(int argc, char** argv)
                 buildData.bCompileUnitTests = true;
                 buildApp.Build(buildData);
             }
+        });
+
+        buildCmd2.NotifyOnBuild([&buildData](const BuildCmd2& cmd) {
+            Build2(cmd);
         });
 
         CLI11_PARSE(app, argc, argv);
@@ -100,4 +109,79 @@ void OnBuildCheck(const BuildCmd& cmd, AppBuildData& buildData)
 
     for (const auto& [rootPath, unitName, unitType, targetName] : dependenciesDef)
         buildData.dependencies.push_back({rootPath, unitName, unitType, targetName});
+}
+
+BuildRequestData FetchBuildRequestFromCmd(const BuildCmd2& cmd)
+{
+    fs::path buildConfigFilePath;
+
+    buildConfigFilePath = cmd.GetBuildConfigFilePath();
+    if (buildConfigFilePath.empty())
+    {
+        buildConfigFilePath = OBT::GetScriptsPath() / "DefaultBuildConfig.lua";
+        if (!fs::exists(buildConfigFilePath) || !fs::is_regular_file(buildConfigFilePath))
+            throw std::runtime_error("Default config file is missing from the tool.");
+    }
+    else if (!fs::exists(buildConfigFilePath) || !fs::is_regular_file(buildConfigFilePath))
+        throw std::runtime_error("Invalid config file path : " + buildConfigFilePath.string());
+
+    auto mainUnitOptions = cmd.GetMainUnitOptions();
+
+    BuildRequestData buildRequest {
+        .configFile = buildConfigFilePath,
+        .mainUnitData = {
+            .rootPath = mainUnitOptions.rootPath,
+            .unitName = mainUnitOptions.unitName,
+            .unitType = mainUnitOptions.unitType,
+            .targetName = mainUnitOptions.targetName
+        },
+
+        .hostEnvironment = {
+            .system = HostEnvironment::GetSystem(),
+            .cpuArchitecture = HostEnvironment::GetCpuArchitecture(),
+            .abi = HostEnvironment::GetAbi(),
+            .cpu = "" // Host CPU is not determined in this context (not implemented)
+        },
+
+        .targetEnvironment = {
+            .system = cmd.GetTargetSystem(),
+            .cpuArchitecture = cmd.GetTargetCpuArchitecture(),
+            .abi = cmd.GetTargetAbi(),
+            .cpu = cmd.GetTargetCpu()
+        },
+
+        .dependencyData = {},
+    };
+
+    for(const auto& dep : cmd.GetDependencyOptions())
+    {
+        buildRequest.dependencyData.push_back({
+            .rootPath = dep.rootPath,
+            .unitName = dep.unitName,
+            .unitType = dep.unitType,
+            .targetName = dep.targetName
+        });
+    }
+
+    return buildRequest;
+}
+
+void Build2(const BuildCmd2& cmd)
+{
+    BuildRequestData buildRequest = FetchBuildRequestFromCmd(cmd);
+    BuildApp buildApp(buildRequest);
+
+    BuildOptions buildOptions = cmd.GetBuildOptions();
+    AppBuildOptions appBuildOptions {
+        .dryRun = cmd.GetBuildOptions().compilationFlags == CompilationFlags::None,
+        .forceRebuild = cmd.GetBuildOptions().bForceRebuild,
+        .displayCompileCommands = cmd.GetBuildOptions().bDisplayCompileCommands
+    };
+
+    bool bBuildSubUnits = true;
+
+    if ((buildOptions.compilationFlags & CompilationFlags::CompileUnit) != CompilationFlags::None)
+        buildApp.BuildUnit(buildRequest.mainUnitData.unitName, appBuildOptions, bBuildSubUnits);
+
+    // TODO: Build tests if the compilation flag is set
 }

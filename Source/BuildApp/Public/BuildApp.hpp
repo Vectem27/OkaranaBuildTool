@@ -15,7 +15,7 @@ struct ProjectData
     std::filesystem::path rootPath;
     std::string unitName;
     std::string unitType;
-    std::string target;
+    std::string targetName;
 };
 
 struct BuildEnvironment
@@ -40,7 +40,7 @@ struct BuildRequestData
     // TODO: Add requested toolchain for languages or the link
 };
 
-struct BuildOptions
+struct AppBuildOptions
 {
     bool dryRun = false;
     bool forceRebuild = false;
@@ -60,8 +60,9 @@ public:
      * 
      * @param unitName The name of the unit to build.
      * @param options The build options to use for building the unit.
+     * @param bBuildSubUnits Whether to build the sub-units of the specified unit.
      */
-    void BuildUnit(std::string_view unitName, const BuildOptions& options);
+    void BuildUnit(std::string_view unitName, const AppBuildOptions& options, bool bBuildSubUnits = true);
 
     // void BuildTest(std::string_view subUnitName, std::string_view testName);
     
