@@ -37,7 +37,7 @@ Units = {
 
         SubUnits = {},
 
-        BuildType = "SharedLibrary"
+        BuildType = "Shared"
     };
 }
 

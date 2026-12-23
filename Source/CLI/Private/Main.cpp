@@ -44,7 +44,7 @@ int main(int argc, char** argv)
             }
         });
 
-        buildCmd2.NotifyOnBuild([&buildData](const BuildCmd2& cmd) {
+        buildCmd2.NotifyOnBuild([](const BuildCmd2& cmd) {
             Build2(cmd);
         });
 
