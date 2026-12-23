@@ -6,4 +6,15 @@ target_include_directories(BuildApp
     PUBLIC Public
 )
  
-target_link_libraries(BuildApp PUBLIC Core PRIVATE ConfigCore LuaConfig BuildCore CompilerCore ProjectBuilder ProjectCompiler)
+target_link_libraries(BuildApp 
+    PUBLIC 
+        Core 
+    PRIVATE 
+        ConfigCore
+        LuaConfig
+        BuildCore
+        CompilerCore
+        ProjectBuilder
+        ProjectCompiler
+        Planner
+)

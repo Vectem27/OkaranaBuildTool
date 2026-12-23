@@ -5,6 +5,7 @@
 #include "ProjectBuildConfigManager.hpp"
 #include "ProjectModuleManager.hpp"
 #include "ProjectUnitsManager.hpp"
+#include "NativeCompilationPlanner.hpp"
 #include <memory>
 #include <string>
 #include <print>
@@ -102,6 +103,42 @@ void BuildApp::BuildUnit(std::string_view unitName, const AppBuildOptions& optio
 
     // Building the unit
     std::println("Building unit: {}", unitName);
+
+    OBT::NativeCompilationPlanner compilationPlanner("./Build/Artifacts", moduleManager); // TODO: Set the real output directory for artifacts
+
+    compilationPlanner.AddSourceFileHandler(
+        {".c"},
+        "C",
+        { {".o", OBT::NativeArtifactType::Object} }
+    );
+
+    compilationPlanner.AddSourceFileHandler(
+        {".cpp", ".cxx", ".cc"},
+        "CXX",
+        { {".o", OBT::NativeArtifactType::Object} }
+    );
+
+    // Check if the feature (c++ modules) is enabled and enabled for the current build before adding the handler
+    compilationPlanner.AddSourceFileHandler(
+        {".cppm", ".ixx"},
+        "CXX",
+        { 
+            {".o", OBT::NativeArtifactType::Object}, 
+            {".pcm", OBT::NativeArtifactType::BitcodeModule} // TODO: Change the name with the compiler specific output file extension
+        }
+    );
+
+    compilationPlanner.AddSourceFileHandler(
+        {".rs"},
+        "Rust",
+        { {".o", OBT::NativeArtifactType::Object} }
+    );
+
+    for (const auto& module : moduleManager.GetModuleNames())
+    {
+        auto plan = compilationPlanner.PlanModuleCompilation(module);
+        std::println("Planned compilation for module: {}", module);
+    }
 
     std::println("Build not implemented yet");
 }
