@@ -33,4 +33,4 @@ target_include_directories(ProjectCompiler SYSTEM PUBLIC ${JSON_DIR})
 
 target_link_libraries(ProjectCompiler PRIVATE lua)
 
-target_link_libraries(ProjectCompiler PUBLIC Core  ConfigCore CompilerCore)
+target_link_libraries(ProjectCompiler PUBLIC Core  ConfigCore CompilerCore LuaToolchain)

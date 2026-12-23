@@ -6,6 +6,7 @@ add_subdirectory(CompilerCore)
 
 # Implementations
 add_subdirectory(LuaConfig)
+add_subdirectory(LuaToolchain)
 add_subdirectory(ProjectBuilder)
 add_subdirectory(ProjectCompiler)
 
