@@ -2,6 +2,7 @@
 
 
 #include <filesystem>
+#include <string_view>
 
 namespace OBT 
 {
@@ -57,4 +58,16 @@ namespace OBT
      * @return std::filesystem::file_time_type 
      */
     std::filesystem::file_time_type StringToFileTime(const std::string& value);
+
+    /**
+     * @brief Check if a file path matches a given pattern
+     * 
+     * The pattern supports '*' as a wildcard character (except '/') and '**' to match any sequence of characters including '/'
+     *
+     * @param path The file path to check
+     * @param pattern The pattern to match against (supports '*' as wildcard)
+     * @return true If the path matches the pattern
+     * @return false If the path does not match the pattern
+     */
+    bool DoesPathMatchPattern(const std::filesystem::path& path, std::string_view pattern);
 }

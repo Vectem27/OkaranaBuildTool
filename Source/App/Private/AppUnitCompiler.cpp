@@ -1,5 +1,6 @@
 #include "AppUnitCompiler.hpp"
 #include "CompilationTypes.hpp"
+#include "FileHelper.hpp"
 #include "IBuildConfigManager.hpp"
 #include "IModuleCompiler.hpp"
 #include "IModuleManager.hpp"
@@ -15,65 +16,6 @@
 #include <algorithm>
 
 #define fs std::filesystem
-
-
-#include <string_view>
-
-bool MatchPath(std::string_view pattern, std::string_view path)
-{
-    std::string normalizedPattern(pattern);
-    std::string normalizedPath(path);
-
-    std::replace(normalizedPattern.begin(), normalizedPattern.end(), '\\', '/');
-    std::replace(normalizedPath.begin(), normalizedPath.end(), '\\', '/');
-
-    const auto match = [&](auto&& self, size_t p, size_t s) -> bool {
-        if (p == normalizedPattern.size())
-            return s == normalizedPath.size();
-
-        if (normalizedPattern[p] == '*')
-        {
-            const bool recursive =
-                p + 1 < normalizedPattern.size() &&
-                normalizedPattern[p + 1] == '*';
-
-            size_t next = p + (recursive ? 2 : 1);
-
-            if (recursive && next < normalizedPattern.size() &&
-                normalizedPattern[next] == '/')
-            {
-                ++next;
-
-                if (self(self, next, s))
-                    return true;
-            }
-
-            if (self(self, next, s))
-                return true;
-
-            for (size_t i = s; i < normalizedPath.size(); ++i)
-            {
-                if (!recursive && normalizedPath[i] == '/')
-                    break;
-
-                if (self(self, next, i + 1))
-                    return true;
-            }
-
-            return false;
-        }
-
-        if (s == normalizedPath.size() ||
-            normalizedPattern[p] != normalizedPath[s])
-            return false;
-
-        return self(self,   p + 1, s + 1);
-    };
-
-    auto res = match(match, 0, 0);
-    return res;
-}
-
 
 AppUnitCompiler::AppUnitCompiler( 
         const OBT::IBuildConfigManager& configManager,
@@ -287,7 +229,7 @@ void AppUnitCompiler::CompileModule(OBT::TargetInfo target,
                     modRules.fileToIgnore.begin(),
                     modRules.fileToIgnore.end(),
                     [&path](const std::string& pattern) {
-                        return MatchPath(pattern, path.string());
+                        return OBT::DoesPathMatchPattern(path, pattern);
                     });
 
                 if (bIgnore)
