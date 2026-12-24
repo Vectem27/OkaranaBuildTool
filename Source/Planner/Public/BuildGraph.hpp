@@ -19,7 +19,7 @@ namespace OBT
             {
                 auto it = artifactProducers.find(output.path);
                 if (it != artifactProducers.end() && it->second != task.id)
-                    throw std::invalid_argument("Artifact already has a producer.");
+                    throw std::invalid_argument("Artifact '" + output.path.string() + "' already has a producer.");
             }
 
             auto existing = tasks.find(task.id);

@@ -116,17 +116,12 @@ void BuildApp::BuildUnit(std::string_view unitName, const AppBuildOptions& optio
     for (const auto& moduleName : moduleManager.GetModuleNames())
     {
         std::shared_ptr<OBT::BuildTaskManager> modBuildTaskManager = std::make_shared<OBT::BuildTaskManager>();
-        std::shared_ptr<OBT::ModuleBuildPlanner> modBuildPlanner = 
-            std::make_shared<OBT::ModuleBuildPlanner>(
-                moduleOutputDir, moduleManager, *modBuildTaskManager
-            ); 
+        OBT::ModuleBuildPlanner modBuildPlanner(
+            moduleOutputDir, moduleManager, *modBuildTaskManager
+        ); 
 
-        if (moduleManager.GetModuleNames().empty())
-            throw std::runtime_error("No modules found to build.");
-
-        OBT::ModuleBuildPlan plan = modBuildPlanner->PlanModuleBuild(*moduleManager.GetModuleNames().begin());
+        OBT::ModuleBuildPlan plan = modBuildPlanner.PlanModuleBuild(moduleName);
         moduleBuildPlans[moduleName] = plan;
-
 
         auto execFunc = [moduleName, modBuildTaskManager, plan](
             bool areInputArtifactsDirty, 

@@ -4,9 +4,9 @@
 
 namespace OBT
 {
-    enum class NativeArtifactType
+    enum class NativeArtifactType : uint8_t
     {
-        Unknown,
+        Unknown = 0,
         HeaderFile,
         SourceFile,
         PrecompiledHeader, // Precompilation
@@ -28,7 +28,7 @@ namespace OBT
 
         bool operator==(const NativeArtifact& other) const
         {
-            return name == other.name;
+            return name == other.name && type == other.type && path == other.path;
         }
     };
 }
@@ -40,7 +40,10 @@ namespace std
     {
         std::size_t operator()(const OBT::NativeArtifact& artifact) const
         {
-            return std::hash<std::string>()(artifact.name);
+            return std::hash<std::string>()(
+                artifact.name + "Z:Z" + 
+                std::to_string(static_cast<uint8_t>(artifact.type)) + "Z:Z" + 
+                artifact.path.string());
         }
     };
 }
