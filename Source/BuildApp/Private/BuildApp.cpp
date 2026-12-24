@@ -4,12 +4,15 @@
 #include "ConfigTable.hpp"
 #include "LuaConfigReaderFactory.hpp"
 #include "ModuleBuildPlanner.hpp"
+#include "NativeArtifact.hpp"
 #include "ProjectBuildConfigManager.hpp"
 #include "ProjectModuleManager.hpp"
 #include "ProjectUnitsManager.hpp"
 #include <memory>
 #include <string>
 #include <print>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace fs = std::filesystem;
 
@@ -105,18 +108,121 @@ void BuildApp::BuildUnit(std::string_view unitName, const AppBuildOptions& optio
     // Building the unit
     std::println("Building unit: {}", unitName);
 
-    OBT::BuildTaskManager modBuildTaskManager;
-    OBT::ModuleBuildPlanner modBuildPlanner("./Build/Modules", moduleManager, modBuildTaskManager); // TODO: Set the real output directory for artifacts
+    std::unordered_map<std::string, OBT::ModuleBuildPlan> moduleBuildPlans;
+    OBT::BuildTaskManager unitBuildTaskManager;
 
-    if (moduleManager.GetModuleNames().empty())
-        throw std::runtime_error("No modules found to build.");
-    OBT::ModuleBuildPlan plan = modBuildPlanner.PlanModuleBuild(*moduleManager.GetModuleNames().begin());
+    fs::path moduleOutputDir = "./Build/Modules"; // TODO: Set the real dynamic output directory for artifacts
+    
+    for (const auto& moduleName : moduleManager.GetModuleNames())
+    {
+        std::shared_ptr<OBT::BuildTaskManager> modBuildTaskManager = std::make_shared<OBT::BuildTaskManager>();
+        std::shared_ptr<OBT::ModuleBuildPlanner> modBuildPlanner = 
+            std::make_shared<OBT::ModuleBuildPlanner>(
+                moduleOutputDir, moduleManager, *modBuildTaskManager
+            ); 
 
-    OBT::BuildScheduler modBuildScheduler(modBuildTaskManager);
-    modBuildScheduler.ScheduleBuild();
-    modBuildScheduler.ExecuteBuild();
+        if (moduleManager.GetModuleNames().empty())
+            throw std::runtime_error("No modules found to build.");
 
-    std::println("Build not implemented yet");
+        OBT::ModuleBuildPlan plan = modBuildPlanner->PlanModuleBuild(*moduleManager.GetModuleNames().begin());
+        moduleBuildPlans[moduleName] = plan;
+
+
+        auto execFunc = [moduleName, modBuildTaskManager, plan](
+            bool areInputArtifactsDirty, 
+            std::unordered_set<std::string>& outDirtyOutputArtifacts
+        ) -> bool 
+        {
+            std::println("Dry-run: Build module '{}'", moduleName);
+
+            try
+            {
+                OBT::BuildScheduler modBuildScheduler(*modBuildTaskManager);
+                modBuildScheduler.ScheduleBuild();
+                modBuildScheduler.ExecuteBuild();
+            }
+            catch (const std::exception& e)
+            {
+                std::println("Error building module '{}': {}", moduleName, e.what());
+                return false;
+            }
+
+            std::println("Dry-run: Archiving module '{}'", moduleName);
+
+            // Insert all produced artifacts into the set of dirty output artifacts
+            // TODO: Check if the produced artifacts are actually dirty before marking them as such
+            for (const auto& artifact : plan.producedArtifacts)
+                outDirtyOutputArtifacts.insert(artifact.name);
+        
+            return true;
+        };
+        
+        unitBuildTaskManager.RegisterBuildTask(
+            OBT::BuildTaskRegistryInfo{
+                .inputArtifacts = plan.requiredArtifacts,
+                .outputArtifacts = plan.producedArtifacts,
+                .execute = execFunc
+            }
+        );
+    }
+
+    std::unordered_set<OBT::NativeArtifact> linkInputArtifacts;
+    std::unordered_set<OBT::NativeArtifact> linkOutputArtifacts {
+        OBT::NativeArtifact{
+            .name = buildRequest.mainUnitData.unitName,
+            .path = fs::path("./Build") / buildRequest.mainUnitData.unitName,
+            .type = OBT::NativeArtifactType::Executable
+        }
+    };
+
+    for (const auto& [moduleName, plan] : moduleBuildPlans)
+    {
+        for (const auto& artifact : plan.producedArtifacts)
+        {
+            if (artifact.type == OBT::NativeArtifactType::StaticLibrary || 
+                artifact.type == OBT::NativeArtifactType::SharedLibrary ||
+                artifact.type == OBT::NativeArtifactType::Object)
+                linkInputArtifacts.insert(artifact);
+        }
+    }
+
+    auto execLinkFunc = [buildRequest = buildRequest, moduleBuildPlans](
+        bool areInputArtifactsDirty, 
+        std::unordered_set<std::string>& outDirtyOutputArtifacts
+    ) -> bool 
+    {
+        std::println("Dry-run: linking unit '{}'", buildRequest.mainUnitData.unitName);
+
+        // Insert all produced artifacts into the set of dirty output artifacts
+        // TODO: Check if the produced artifacts are actually dirty before marking them as such
+        outDirtyOutputArtifacts.insert(buildRequest.mainUnitData.unitName);
+    
+        return true;
+    };
+
+    unitBuildTaskManager.RegisterBuildTask(
+        OBT::BuildTaskRegistryInfo{
+            .inputArtifacts = linkInputArtifacts,
+            .outputArtifacts = linkOutputArtifacts,
+            .execute = execLinkFunc
+        }
+    );
+
+    std::println("Dry-run: Build unit '{}'", buildRequest.mainUnitData.unitName);
+
+    try
+    {
+        OBT::BuildScheduler unitBuildScheduler(unitBuildTaskManager);
+        unitBuildScheduler.ScheduleBuild();
+        unitBuildScheduler.ExecuteBuild();
+    }
+    catch (const std::exception& e)
+    {
+        std::println("Error building unit '{}': {}", buildRequest.mainUnitData.unitName, e.what());
+    }
+
+
+    std::println("Warning: Real build not implemented yet");
 }
 
 std::shared_ptr<OBT::LuaConfigReaderFactory> BuildApp::GenerateConfigReaderFactory()

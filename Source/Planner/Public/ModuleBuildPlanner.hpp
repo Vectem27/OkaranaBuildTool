@@ -6,6 +6,7 @@
 #include "NativeArtifact.hpp"
 #include <functional>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 #include <filesystem>
 
@@ -14,8 +15,8 @@ namespace OBT
     struct ModuleBuildPlan
     {
         std::string moduleName;
-        std::vector<NativeArtifact> requiredArtifacts;
-        std::vector<NativeArtifact> producedArtifacts;
+        std::unordered_set<NativeArtifact> requiredArtifacts;
+        std::unordered_set<NativeArtifact> producedArtifacts;
 
         std::vector<BuildTaskId> buildTasks;
     };

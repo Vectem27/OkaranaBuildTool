@@ -122,6 +122,17 @@ namespace OBT
             }
         }
 
+        plan.requiredArtifacts = {}; 
+        // TODO: Add input artifacts for the module (like c++ modules interface files or external pch)
+        plan.producedArtifacts = {}; 
+        plan.producedArtifacts.insert(NativeArtifact{
+            .name = moduleName.data(),
+            .path = moduleObjectOutputDirectory / (std::string("lib") + moduleName.data() + ".a"), // TODO: Set the correct path for the module lib based on the system. (e.g., For windows it might be ".lib")
+            .type = NativeArtifactType::ModuleInterface
+        });
+        // TODO: Add module precompiled headers as produced artifacts (if any)
+        // TODO: Add C++ module interface files as produced artifacts (if any)
+
         return plan;
     }
 
