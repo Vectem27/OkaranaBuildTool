@@ -56,6 +56,17 @@ Their CMake build trees are kept separately under `Build/targets/`.
 When configuring a single-configuration generator directly with CMake, set
 `CMAKE_BUILD_TYPE` to select the configuration directory.
 
+### Unit tests
+
+Configure with `BUILD_TESTING` enabled to build the tests in `Tests/`. CMake uses
+an installed Catch2 3 package when available, otherwise it downloads Catch2.
+
+```bash
+cmake -S . -B Build -DBUILD_TESTING=ON
+cmake --build Build --target OBTTests
+ctest --test-dir Build --output-on-failure
+```
+
 ## Running a build
 
 The executable name is `OkaranaBuildTool` (without an extension on Linux and macOS).
