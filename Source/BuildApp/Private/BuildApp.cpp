@@ -3,7 +3,7 @@
 #include "BuildScheduler.hpp"
 #include "ConfigTable.hpp"
 #include "LuaConfigReaderFactory.hpp"
-#include "ModuleBuildPlanner.hpp"
+#include "NativeModuleBuildPlanner.hpp"
 #include "NativeArtifact.hpp"
 #include "ProjectBuildConfigManager.hpp"
 #include "ProjectModuleManager.hpp"
@@ -116,7 +116,7 @@ void BuildApp::BuildUnit(std::string_view unitName, const AppBuildOptions& optio
     for (const auto& moduleName : moduleManager.GetModuleNames())
     {
         std::shared_ptr<OBT::BuildTaskManager> modBuildTaskManager = std::make_shared<OBT::BuildTaskManager>();
-        OBT::ModuleBuildPlanner modBuildPlanner(
+        OBT::NativeModuleBuildPlanner modBuildPlanner(
             moduleOutputDir, moduleManager, *modBuildTaskManager
         ); 
 

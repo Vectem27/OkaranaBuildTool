@@ -1,4 +1,4 @@
-#include "ModuleBuildPlanner.hpp"
+#include "NativeModuleBuildPlanner.hpp"
 
 #include "FileHelper.hpp"
 #include "ModuleDependencyHelper.hpp"
@@ -13,7 +13,7 @@ namespace fs = std::filesystem;
 
 namespace OBT
 {
-    ModuleBuildPlanner::ModuleBuildPlanner(
+    NativeModuleBuildPlanner::NativeModuleBuildPlanner(
         const std::filesystem::path& buildOutputDirectory, 
         IModuleManager& moduleManager,
         BuildTaskManager& buildTaskManager
@@ -32,7 +32,7 @@ namespace OBT
         };
     }
 
-    ModuleBuildPlan ModuleBuildPlanner::PlanModuleBuild(std::string_view moduleName) const
+    ModuleBuildPlan NativeModuleBuildPlanner::PlanModuleBuild(std::string_view moduleName) const
     {
         const auto moduleBuildOutputDirectory = buildOutputDirectory / moduleName;
         const auto moduleMetaDataOutputDirectory = moduleBuildOutputDirectory / (moduleName.data() + std::string(".meta"));
@@ -136,7 +136,7 @@ namespace OBT
         return plan;
     }
 
-    std::vector<NativeFileCompilationRequest> ModuleBuildPlanner::GatherModuleFiles(
+    std::vector<NativeFileCompilationRequest> NativeModuleBuildPlanner::GatherModuleFiles(
         const std::string& moduleName
     ) const
     {

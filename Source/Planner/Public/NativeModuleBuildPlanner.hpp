@@ -28,10 +28,10 @@ namespace OBT
         std::string language;
     };
 
-    class ModuleBuildPlanner
+    class NativeModuleBuildPlanner
     {
     public:
-        ModuleBuildPlanner(
+        NativeModuleBuildPlanner(
             const std::filesystem::path& buildOutputDirectory, 
             IModuleManager& moduleManager,
             BuildTaskManager& buildTaskManager
