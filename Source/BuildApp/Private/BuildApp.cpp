@@ -5,6 +5,7 @@
 #include "LuaConfigReaderFactory.hpp"
 #include "NativeModuleBuildPlanner.hpp"
 #include "NativeArtifact.hpp"
+#include "NativeUnitBuildPlanner.hpp"
 #include "ProjectBuildConfigManager.hpp"
 #include "ProjectModuleManager.hpp"
 #include "ProjectUnitsManager.hpp"
@@ -106,7 +107,7 @@ void BuildApp::BuildUnit(std::string_view unitName, const AppBuildOptions& optio
     // TODO: Build the sub-units recursively if bBuildSubUnits is true
 
     // Building the unit
-    std::println("Building unit: {}", unitName);
+    /*std::println("Building unit: {}", unitName);
 
     std::unordered_map<std::string, OBT::ModuleBuildPlan> moduleBuildPlans;
     OBT::BuildTaskManager unitBuildTaskManager;
@@ -160,9 +161,9 @@ void BuildApp::BuildUnit(std::string_view unitName, const AppBuildOptions& optio
                 .execute = execFunc
             }
         );
-    }
+    }*/
 
-    std::unordered_set<OBT::NativeArtifact> linkInputArtifacts;
+    /*std::unordered_set<OBT::NativeArtifact> linkInputArtifacts;
     std::unordered_set<OBT::NativeArtifact> linkOutputArtifacts {
         OBT::NativeArtifact{
             .name = buildRequest.mainUnitData.unitName,
@@ -217,8 +218,32 @@ void BuildApp::BuildUnit(std::string_view unitName, const AppBuildOptions& optio
         std::println("Error building unit '{}': {}", buildRequest.mainUnitData.unitName, e.what());
     }
 
+    std::println("Warning: Real build not implemented yet"); */
 
-    std::println("Warning: Real build not implemented yet");
+
+    OBT::BuildTaskManager unitBuildTaskManager;
+
+    OBT::NativeUnitBuildPlanner buildPlanner("./Build", *unitManager, moduleManager, unitBuildTaskManager);
+
+
+    std::unordered_set<std::string> unitModules;
+    for (const auto& [modName, _] : unitManager->GetMainUnitRules().modules)
+        unitModules.insert(modName);
+
+    buildPlanner.PlanUnitBuild(unitName, unitModules);
+
+    std::println("Dry-run: Build unit '{}'", unitName);
+
+    try
+    {
+        OBT::BuildScheduler unitBuildScheduler(unitBuildTaskManager);
+        unitBuildScheduler.ScheduleBuild();
+        unitBuildScheduler.ExecuteBuild();
+    }
+    catch (const std::exception& e)
+    {
+        std::println("Error building unit '{}': {}", unitName, e.what());
+    }
 }
 
 std::shared_ptr<OBT::LuaConfigReaderFactory> BuildApp::GenerateConfigReaderFactory()

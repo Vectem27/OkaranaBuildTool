@@ -1,6 +1,7 @@
 add_library(Planner STATIC 
     "Private/PlannerCacheManager.cpp"
     "Private/NativeModuleBuildPlanner.cpp"
+    "Private/NativeUnitBuildPlanner.cpp"
 )
 
 
