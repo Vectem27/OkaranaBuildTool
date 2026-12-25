@@ -117,15 +117,16 @@ void BuildApp::BuildUnit(std::string_view unitName, const AppBuildOptions& optio
     {
         std::shared_ptr<OBT::BuildTaskManager> modBuildTaskManager = std::make_shared<OBT::BuildTaskManager>();
         OBT::NativeModuleBuildPlanner modBuildPlanner(
-            moduleOutputDir, moduleManager, *modBuildTaskManager
+            moduleOutputDir, moduleManager
         ); 
 
-        OBT::ModuleBuildPlan plan = modBuildPlanner.PlanModuleBuild(moduleName);
+        OBT::ModuleBuildPlan plan = modBuildPlanner.PlanModuleBuild(moduleName, modBuildTaskManager.get());
         moduleBuildPlans[moduleName] = plan;
 
         auto execFunc = [moduleName, modBuildTaskManager, plan](
             bool areInputArtifactsDirty, 
             std::unordered_set<std::string>& outDirtyOutputArtifacts
+        // TODO: Add a  method to only get the plan output without every compilation request
         ) -> bool 
         {
             std::println("Dry-run: Build module '{}'", moduleName);

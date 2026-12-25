@@ -15,12 +15,10 @@ namespace OBT
 {
     NativeModuleBuildPlanner::NativeModuleBuildPlanner(
         const std::filesystem::path& buildOutputDirectory, 
-        IModuleManager& moduleManager,
-        BuildTaskManager& buildTaskManager
+        IModuleManager& moduleManager
     ) 
         : buildOutputDirectory(buildOutputDirectory), 
-            moduleManager(moduleManager), 
-            buildTaskManager(buildTaskManager)
+            moduleManager(moduleManager)
     {
         fileCompilRequestGeneratorByFileExtension[".cpp"] = [](const std::filesystem::path& path) {
             NativeFileCompilationRequest request;
@@ -32,7 +30,7 @@ namespace OBT
         };
     }
 
-    ModuleBuildPlan NativeModuleBuildPlanner::PlanModuleBuild(std::string_view moduleName) const
+    ModuleBuildPlan NativeModuleBuildPlanner::PlanModuleBuild(std::string_view moduleName, BuildTaskManager* buildTaskManager) const
     {
         const auto moduleBuildOutputDirectory = buildOutputDirectory / moduleName;
         const auto moduleMetaDataOutputDirectory = moduleBuildOutputDirectory / (moduleName.data() + std::string(".meta"));
@@ -93,8 +91,13 @@ namespace OBT
                         .path = moduleObjectOutputDirectory / file.sourceFile.filename().replace_extension(".o"),
                         .type = NativeArtifactType::Object
                     };
+                    // TODO: Add public module interface files as plan output artifacts if (public module interface exists)
 
                     // TODO: Add deps header files as artifacts when available (to check if they are dirty)
+
+                    // Skip registering build tasks if no build task manager is provided.
+                    if (!buildTaskManager)
+                        continue;
 
                     std::unordered_set<NativeArtifact> inputArtifacts = {
                         sourceArtifact
@@ -112,7 +115,7 @@ namespace OBT
                         return true;
                     };
 
-                    buildTaskManager.RegisterBuildTask(BuildTaskRegistryInfo{
+                    buildTaskManager->RegisterBuildTask(BuildTaskRegistryInfo{
                         .inputArtifacts = inputArtifacts,
                         .outputArtifacts = outputArtifacts,
 
